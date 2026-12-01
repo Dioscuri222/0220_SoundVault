@@ -14,7 +14,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.proj_soundvault.data.model.OfferConstants
 import com.example.proj_soundvault.ui.viewmodel.ListingViewModel
+import com.example.proj_soundvault.ui.viewmodel.OfferViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -23,9 +25,10 @@ fun ItemDetailScreen(
     currentUserId: Int,
     currentUserRole: String,
     listingViewModel: ListingViewModel,
+    offerViewModel: OfferViewModel? = null,
     onNavigateBack: () -> Unit,
     onEditClick: (Int) -> Unit,
-    onOfferClick: (Int) -> Unit = {}
+    onNavigateToMyOffers: () -> Unit = {}
 ) {
     val item by listingViewModel.selectedListing.collectAsState()
     val isLoading by listingViewModel.isLoading.collectAsState()
@@ -33,8 +36,12 @@ fun ItemDetailScreen(
     val errorMessage by listingViewModel.errorMessage.collectAsState()
     val successMessage by listingViewModel.successMessage.collectAsState()
 
+    val offerUiState = offerViewModel?.uiState?.collectAsState()?.value
+
     val snackbarHostState = remember { SnackbarHostState() }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showOfferSheet by remember { mutableStateOf(false) }
+    var initialOfferType by remember { mutableStateOf(OfferConstants.TYPE_NEGO) }
 
     LaunchedEffect(itemId) {
         listingViewModel.loadListingDetail(itemId)
@@ -48,6 +55,23 @@ fun ItemDetailScreen(
         successMessage?.let {
             snackbarHostState.showSnackbar(it)
             listingViewModel.clearMessages()
+        }
+    }
+
+    LaunchedEffect(offerUiState?.errorMessage, offerUiState?.successMessage) {
+        offerUiState?.errorMessage?.let {
+            snackbarHostState.showSnackbar(it)
+            offerViewModel?.clearMessages()
+        }
+        offerUiState?.successMessage?.let {
+            val result = snackbarHostState.showSnackbar(
+                message = it,
+                actionLabel = "Lihat Penawaran"
+            )
+            offerViewModel?.clearMessages()
+            if (result == SnackbarResult.ActionPerformed) {
+                onNavigateToMyOffers()
+            }
         }
     }
 
@@ -212,20 +236,41 @@ fun ItemDetailScreen(
                             }
                         }
 
-                        // Tombol Ajukan Penawaran / Beli (hanya untuk USER non-pemilik & status AVAILABLE)
-                        val canMakeOffer = listing.sellerId != currentUserId &&
-                                !currentUserRole.equals("ADMIN", ignoreCase = true) &&
-                                listing.status.equals("AVAILABLE", ignoreCase = true)
+                        // Tombol Tawar Harga & Beli Langsung (hanya jika AVAILABLE, bukan pemilik, dan bukan ADMIN)
+                        val isAdmin = currentUserRole.equals("ADMIN", ignoreCase = true)
+                        val canMakeOffer = listing.status.equals("AVAILABLE", ignoreCase = true) &&
+                                listing.sellerId != currentUserId &&
+                                !isAdmin
 
                         if (canMakeOffer) {
-                            Button(
-                                onClick = { onOfferClick(listing.idItem) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(50.dp),
-                                shape = RoundedCornerShape(12.dp)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Text("Ajukan Penawaran / Beli Langsung", fontWeight = FontWeight.Bold)
+                                OutlinedButton(
+                                    onClick = {
+                                        initialOfferType = OfferConstants.TYPE_NEGO
+                                        showOfferSheet = true
+                                    },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(50.dp),
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Text("Tawar Harga", fontWeight = FontWeight.Bold)
+                                }
+                                Button(
+                                    onClick = {
+                                        initialOfferType = OfferConstants.TYPE_DIRECT_BUY
+                                        showOfferSheet = true
+                                    },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(50.dp),
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Text("Beli Langsung", fontWeight = FontWeight.Bold)
+                                }
                             }
                         } else if (isSold) {
                             Surface(
@@ -244,6 +289,27 @@ fun ItemDetailScreen(
                 }
             }
         }
+    }
+
+    // BottomSheet Pengajuan Penawaran (UI-07 — NEGO & DIRECT_BUY)
+    val currentListing = item
+    if (showOfferSheet && currentListing != null && offerViewModel != null) {
+        OfferBottomSheet(
+            listing = currentListing,
+            initialOfferType = initialOfferType,
+            isSubmitting = offerUiState?.isSubmitting == true,
+            onDismiss = { showOfferSheet = false },
+            onSubmit = { offerType, offeredPrice ->
+                offerViewModel.submitOffer(
+                    itemId = currentListing.idItem,
+                    offerType = offerType,
+                    offeredPrice = offeredPrice,
+                    onSuccess = {
+                        showOfferSheet = false
+                    }
+                )
+            }
+        )
     }
 
     // Dialog Konfirmasi Hapus (REQ-21 & NFR-6)

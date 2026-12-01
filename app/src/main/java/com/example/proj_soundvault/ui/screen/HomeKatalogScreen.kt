@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
@@ -36,6 +37,7 @@ fun HomeCatalogScreen(
     brands: List<AudioBrand>,
     onItemClick: (Int) -> Unit,
     onCreateClick: () -> Unit,
+    onMyOffersClick: () -> Unit = {},
     onWishlistClick: (ListingItem) -> Unit = {}
 ) {
     val listings by listingViewModel.listings.collectAsState()
@@ -63,6 +65,9 @@ fun HomeCatalogScreen(
             TopAppBar(
                 title = { Text("Katalog SoundVault", fontWeight = FontWeight.Bold) },
                 actions = {
+                    IconButton(onClick = onMyOffersClick) {
+                        Icon(Icons.Default.LocalOffer, contentDescription = "Penawaran Saya")
+                    }
                     IconButton(onClick = { listingViewModel.loadListings() }) {
                         Icon(Icons.Default.Refresh, contentDescription = "Muat Ulang")
                     }
