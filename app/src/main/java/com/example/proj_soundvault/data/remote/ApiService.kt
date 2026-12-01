@@ -71,4 +71,33 @@ interface ApiService {
     suspend fun deleteListing(
         @Path("id") id: Int
     ): Response<ApiResponse<Any?>>
+
+    // ==================== TRANSACTION OFFERS (SRS 3.5) ====================
+    @POST("offers")
+    suspend fun createOffer(
+        @Body request: CreateOfferRequest
+    ): Response<ApiResponse<TransactionOffer>>
+
+    @GET("offers")
+    suspend fun getOffers(
+        @Query("type") type: String = "outgoing",
+        @Query("status") status: String? = null,
+        @Query("search") search: String? = null
+    ): Response<ApiResponse<List<TransactionOffer>>>
+
+    @PATCH("offers/{id}/respond")
+    suspend fun respondOffer(
+        @Path("id") id: Int,
+        @Body request: RespondOfferRequest
+    ): Response<ApiResponse<TransactionOffer>>
+
+    @PATCH("offers/{id}/cancel")
+    suspend fun cancelOffer(
+        @Path("id") id: Int
+    ): Response<ApiResponse<TransactionOffer>>
+
+    @PATCH("offers/{id}/complete")
+    suspend fun completeOffer(
+        @Path("id") id: Int
+    ): Response<ApiResponse<TransactionOffer>>
 }
