@@ -30,6 +30,8 @@ Riwayat revisi dokumen **System Requirement Specification (SRS)** proyek SoundVa
 
 ### Minggu 12 (1 Desember 2026)
 - **Pemisahan Repositori Backend API** ( `1e5a943` ): Memindahkan folder `soundvault-api` ke repositori terpisah [0220_API_SoundVault](https://github.com/Dioscuri222/0220_API_SoundVault) melalui commit bersih tanpa mengubah riwayat commit Android sebelumnya.
+- **Lapisan Data & ViewModel Modul Penawaran (`TransactionOffer`)** ( `18dc5e8` ): Menambahkan model respons JOIN `TransactionOffer` beserta DTO `NEGO` & `DIRECT_BUY`, 5 endpoint `/api/offers` pada `ApiService`, `OfferRepository` dengan parsing error JSON server, serta `OfferViewModel` (`StateFlow` tab `outgoing`/`incoming`, debounce pencarian 300 ms, filter status, dan aksi penawaran).
+- **Antarmuka UI Penawaran & Integrasi Navigasi (`UI-07` & `UI-08`)** ( `87eae0a` ): Menambahkan `OfferBottomSheet` (`NEGO` & `DIRECT_BUY`), `MyOffersScreen` (tab Penawaran Keluar & Masuk, filter status, dialog konfirmasi Batalkan/Terima/Tolak, serta tombol placeholder Cetak Kwitansi Week 14), tombol penawaran pada `ItemDetailScreen`, ikon akses cepat di `HomeCatalogScreen`, dan registrasi rute `my_offers` di `NavGraph`.
 
 ### Minggu 11 (23–26 November 2026)
 - **Finalisasi Revisi SRS & Dokumentasi** ( `8d353cf`, `7171022`, `227ca60` ): Memperbarui tabel riwayat revisi SRS hingga versi `1.0` dan merapikan catatan progres mingguan pada `README.md`.
