@@ -1,24 +1,43 @@
 package com.example.proj_soundvault.ui.screen
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.proj_soundvault.data.model.OfferConstants
+import com.example.proj_soundvault.ui.components.ClassicBlueHeroHeader
+import com.example.proj_soundvault.ui.components.HeroCircleIconButton
+import com.example.proj_soundvault.ui.components.ModernConfirmDialog
+import com.example.proj_soundvault.ui.components.categoryIcon
+import com.example.proj_soundvault.ui.theme.CardBorder
+import com.example.proj_soundvault.ui.theme.ClassicBlue100
+import com.example.proj_soundvault.ui.theme.ClassicBlue400
+import com.example.proj_soundvault.ui.theme.ClassicBlue500
+import com.example.proj_soundvault.ui.theme.IceBackground
+import com.example.proj_soundvault.ui.theme.InkDark
+import com.example.proj_soundvault.ui.theme.MutedText
+import com.example.proj_soundvault.ui.theme.SlateText
+import com.example.proj_soundvault.ui.theme.SurfaceWhite
 import com.example.proj_soundvault.ui.viewmodel.ListingViewModel
 import com.example.proj_soundvault.ui.viewmodel.OfferViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ItemDetailScreen(
     itemId: Int,
@@ -75,214 +94,336 @@ fun ItemDetailScreen(
         }
     }
 
-    val isOwnerOrAdmin = item != null &&
-            (item!!.sellerId == currentUserId || currentUserRole.equals("ADMIN", ignoreCase = true))
+    val isAdmin = currentUserRole.equals("ADMIN", ignoreCase = true)
+    val isOwnerOrAdmin = item != null && (item!!.sellerId == currentUserId || isAdmin)
     val isSold = item?.status.equals("SOLD", ignoreCase = true)
+    val canMakeOffer = item != null &&
+            item!!.status.equals("AVAILABLE", ignoreCase = true) &&
+            item!!.sellerId != currentUserId &&
+            !isAdmin
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Detail Produk Audio") },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
-                    }
-                },
-                actions = {
-                    if (isOwnerOrAdmin) {
-                        IconButton(
-                            onClick = { onEditClick(itemId) },
-                            enabled = !isSold && !isSubmitting
+        containerColor = IceBackground,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        bottomBar = {
+            if (canMakeOffer) {
+                Surface(
+                    color = SurfaceWhite,
+                    shadowElevation = 10.dp,
+                    border = BorderStroke(1.dp, CardBorder)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                initialOfferType = OfferConstants.TYPE_NEGO
+                                showOfferSheet = true
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.5.dp, ClassicBlue500),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
                         ) {
-                            Icon(Icons.Default.Edit, contentDescription = "Edit Listing")
+                            Text("Tawar Harga", color = ClassicBlue500, fontWeight = FontWeight.Bold)
                         }
-                        IconButton(
-                            onClick = { showDeleteDialog = true },
-                            enabled = !isSubmitting
+                        Button(
+                            onClick = {
+                                initialOfferType = OfferConstants.TYPE_DIRECT_BUY
+                                showOfferSheet = true
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = ClassicBlue500,
+                                contentColor = Color.White
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
                         ) {
-                            Icon(
-                                Icons.Default.Delete,
-                                contentDescription = "Hapus Listing",
-                                tint = MaterialTheme.colorScheme.error
-                            )
+                            Text("Beli Langsung", fontWeight = FontWeight.Bold)
                         }
                     }
                 }
-            )
-        },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+            }
+        }
     ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(bottom = innerPadding.calculateBottomPadding())
         ) {
             when {
                 isLoading && item == null -> {
-                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                    CircularProgressIndicator(
+                        color = ClassicBlue500,
+                        modifier = Modifier.align(Alignment.Center)
+                    )
                 }
+
                 item == null -> {
                     Column(
                         modifier = Modifier.align(Alignment.Center),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text("Detail produk tidak ditemukan")
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("Detail produk tidak ditemukan", color = InkDark, fontWeight = FontWeight.SemiBold)
                         OutlinedButton(onClick = { listingViewModel.loadListingDetail(itemId) }) {
                             Text("Coba Lagi")
                         }
                     }
                 }
+
                 else -> {
                     val listing = item!!
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = listing.brandName ?: "Merek #${listing.brandId}",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
-                            )
-                            ListingStatusBadge(status = listing.status)
-                        }
-
-                        Text(
-                            text = listing.itemName,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-
-                        Text(
-                            text = listing.formattedPrice(),
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-
-                        HorizontalDivider()
-
-                        // Kartu Spesifikasi Teknis
-                        ElevatedCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                        // 1. Classic Blue Hero Showcase (09B)
+                        ClassicBlueHeroHeader(bottomCornerRadius = 28.dp) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
+                                HeroCircleIconButton(
+                                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                                    contentDescription = "Kembali",
+                                    onClick = onNavigateBack
+                                )
                                 Text(
-                                    text = "Spesifikasi Teknis Audio",
-                                    style = MaterialTheme.typography.titleMedium,
+                                    text = "Detail Produk Audio",
+                                    color = Color.White,
+                                    fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold
                                 )
-                                SpecDetailRow("Kategori", listing.formattedCategory())
-                                SpecDetailRow("Jenis Driver", listing.driverType)
-                                SpecDetailRow("Tipe Konektor", listing.connectorType)
-                                SpecDetailRow("Sound Signature", listing.soundSignature)
-                                SpecDetailRow("Kondisi", listing.formattedCondition())
+                                if (isOwnerOrAdmin) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        HeroCircleIconButton(
+                                            icon = Icons.Rounded.Edit,
+                                            contentDescription = "Edit Listing",
+                                            onClick = { onEditClick(itemId) },
+                                            enabled = !isSold && !isSubmitting
+                                        )
+                                        HeroCircleIconButton(
+                                            icon = Icons.Rounded.Delete,
+                                            contentDescription = "Hapus Listing",
+                                            onClick = { showDeleteDialog = true },
+                                            iconTint = Color(0xFFFCA5A5),
+                                            enabled = !isSubmitting
+                                        )
+                                    }
+                                } else {
+                                    Spacer(modifier = Modifier.size(38.dp))
+                                }
                             }
-                        }
 
-                        // Deskripsi & Kelengkapan
-                        ElevatedCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(
-                                    text = "Deskripsi & Kelengkapan",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = listing.description?.takeIf { it.isNotBlank() }
-                                        ?: "Tidak ada catatan tambahan dari penjual.",
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                            }
-                        }
+                            Spacer(modifier = Modifier.height(18.dp))
 
-                        // Informasi Penjual
-                        ElevatedCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
                             Column(
-                                modifier = Modifier.padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Text(
-                                    text = "Informasi Penjual",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
+                                Icon(
+                                    imageVector = categoryIcon(listing.category),
+                                    contentDescription = listing.formattedCategory(),
+                                    tint = Color.White.copy(alpha = 0.92f),
+                                    modifier = Modifier.size(56.dp)
                                 )
-                                SpecDetailRow("Nama", listing.sellerName ?: "User #${listing.sellerId}")
-                                if (!listing.sellerPhone.isNullOrBlank()) {
-                                    SpecDetailRow("Kontak", listing.sellerPhone)
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    ListingStatusBadge(status = listing.status)
+                                    Surface(
+                                        color = ClassicBlue400,
+                                        shape = RoundedCornerShape(8.dp)
+                                    ) {
+                                        Text(
+                                            text = listing.formattedCondition().uppercase(),
+                                            color = Color.White,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
 
-                        // Tombol Tawar Harga & Beli Langsung (hanya jika AVAILABLE, bukan pemilik, dan bukan ADMIN)
-                        val isAdmin = currentUserRole.equals("ADMIN", ignoreCase = true)
-                        val canMakeOffer = listing.status.equals("AVAILABLE", ignoreCase = true) &&
-                                listing.sellerId != currentUserId &&
-                                !isAdmin
+                        // 2. Detail Content Sheet
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 18.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    text = (listing.brandName ?: "Merek #${listing.brandId}").uppercase(),
+                                    color = ClassicBlue500,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = listing.itemName,
+                                    color = InkDark,
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = listing.formattedPrice(),
+                                    color = ClassicBlue500,
+                                    fontSize = 23.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
 
-                        if (canMakeOffer) {
+                            // Grid 2x2 Spesifikasi Teknis Audio (09B)
+                            Text(
+                                text = "Spesifikasi Teknis Audio",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = InkDark
+                            )
+
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                OutlinedButton(
-                                    onClick = {
-                                        initialOfferType = OfferConstants.TYPE_NEGO
-                                        showOfferSheet = true
-                                    },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(50.dp),
-                                    shape = RoundedCornerShape(12.dp)
-                                ) {
-                                    Text("Tawar Harga", fontWeight = FontWeight.Bold)
-                                }
-                                Button(
-                                    onClick = {
-                                        initialOfferType = OfferConstants.TYPE_DIRECT_BUY
-                                        showOfferSheet = true
-                                    },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(50.dp),
-                                    shape = RoundedCornerShape(12.dp)
-                                ) {
-                                    Text("Beli Langsung", fontWeight = FontWeight.Bold)
-                                }
+                                SpecGridTile(
+                                    label = "Jenis Driver",
+                                    value = listing.driverType,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                SpecGridTile(
+                                    label = "Tipe Konektor",
+                                    value = listing.connectorType,
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
-                        } else if (isSold) {
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                SpecGridTile(
+                                    label = "Sound Signature",
+                                    value = listing.soundSignature,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                SpecGridTile(
+                                    label = "Kategori",
+                                    value = listing.formattedCategory(),
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+
+                            // Deskripsi & Kelengkapan
                             Surface(
-                                color = MaterialTheme.colorScheme.surfaceVariant,
-                                shape = RoundedCornerShape(10.dp),
+                                color = SurfaceWhite,
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, CardBorder),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text(
-                                    text = "Barang ini sudah terjual (SOLD) dan tidak dapat diubah atau ditawar.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    modifier = Modifier.padding(12.dp)
-                                )
+                                Column(
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = "Deskripsi & Kelengkapan",
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = InkDark
+                                    )
+                                    Text(
+                                        text = listing.description?.takeIf { it.isNotBlank() }
+                                            ?: "Tidak ada catatan tambahan dari penjual.",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = SlateText
+                                    )
+                                }
+                            }
+
+                            // Kartu Penjual ber-avatar inisial (09B)
+                            val sellerName = listing.sellerName ?: "User #${listing.sellerId}"
+                            val initials = sellerName
+                                .split(" ")
+                                .filter { it.isNotBlank() }
+                                .take(2)
+                                .joinToString("") { it.first().uppercase() }
+                                .ifBlank { "SV" }
+
+                            Surface(
+                                color = SurfaceWhite,
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, CardBorder),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(42.dp)
+                                            .clip(CircleShape)
+                                            .background(ClassicBlue100),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = initials,
+                                            color = ClassicBlue500,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 14.sp
+                                        )
+                                    }
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = sellerName,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = InkDark
+                                        )
+                                        Text(
+                                            text = buildString {
+                                                append("Penjual SoundVault")
+                                                if (!listing.sellerPhone.isNullOrBlank()) {
+                                                    append(" • ${listing.sellerPhone}")
+                                                }
+                                            },
+                                            fontSize = 12.sp,
+                                            color = SlateText
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (isSold) {
+                                Surface(
+                                    color = SurfaceWhite,
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(1.dp, CardBorder),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = "Barang ini sudah terjual (SOLD) dan tidak dapat diubah atau ditawar.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = SlateText,
+                                        modifier = Modifier.padding(14.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -291,7 +432,7 @@ fun ItemDetailScreen(
         }
     }
 
-    // BottomSheet Pengajuan Penawaran (UI-07 — NEGO & DIRECT_BUY)
+    // BottomSheet Pengajuan Penawaran (UI-07 V2)
     val currentListing = item
     if (showOfferSheet && currentListing != null && offerViewModel != null) {
         OfferBottomSheet(
@@ -304,57 +445,62 @@ fun ItemDetailScreen(
                     itemId = currentListing.idItem,
                     offerType = offerType,
                     offeredPrice = offeredPrice,
-                    onSuccess = {
-                        showOfferSheet = false
-                    }
+                    onSuccess = { showOfferSheet = false }
                 )
             }
         )
     }
 
-    // Dialog Konfirmasi Hapus (REQ-21 & NFR-6)
+    // Dialog Konfirmasi Hapus V2 (REQ-21 & NFR-6)
     if (showDeleteDialog) {
-        AlertDialog(
-            onDismissRequest = { showDeleteDialog = false },
-            title = { Text("Hapus Listing Audio?") },
-            text = { Text("Apakah Anda yakin ingin menghapus produk ini? Tindakan ini tidak dapat dibatalkan.") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showDeleteDialog = false
-                        listingViewModel.deleteListing(
-                            id = itemId,
-                            onSuccess = onNavigateBack
-                        )
-                    }
-                ) {
-                    Text("Hapus", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
-                }
+        ModernConfirmDialog(
+            title = "Hapus Listing Audio?",
+            message = "Apakah Anda yakin ingin menghapus produk ini? Tindakan ini tidak dapat dibatalkan.",
+            confirmText = "Hapus",
+            dismissText = "Batal",
+            icon = Icons.Rounded.Delete,
+            isDestructive = true,
+            onConfirm = {
+                showDeleteDialog = false
+                listingViewModel.deleteListing(
+                    id = itemId,
+                    onSuccess = onNavigateBack
+                )
             },
-            dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) {
-                    Text("Batal")
-                }
-            }
+            onDismiss = { showDeleteDialog = false }
         )
     }
 }
 
 @Composable
-private fun SpecDetailRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
+private fun SpecGridTile(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        color = SurfaceWhite,
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, CardBorder)
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold
-        )
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Text(
+                text = label,
+                fontSize = 10.sp,
+                color = MutedText
+            )
+            Text(
+                text = value,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = InkDark,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
