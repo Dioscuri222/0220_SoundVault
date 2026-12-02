@@ -16,10 +16,13 @@ import androidx.navigation.navArgument
 import com.example.proj_soundvault.data.remote.RetrofitClient
 import com.example.proj_soundvault.data.repository.ListingRepository
 import com.example.proj_soundvault.data.repository.OfferRepository
+import com.example.proj_soundvault.ui.components.SoundVaultTab
 import com.example.proj_soundvault.ui.screen.CreateEditListingScreen
 import com.example.proj_soundvault.ui.screen.HomeCatalogScreen
 import com.example.proj_soundvault.ui.screen.ItemDetailScreen
 import com.example.proj_soundvault.ui.screen.MyOffersScreen
+import com.example.proj_soundvault.ui.screen.ProfileScreen
+import com.example.proj_soundvault.ui.screen.WishlistPlaceholderScreen
 import com.example.proj_soundvault.ui.screen.auth.LoginScreen
 import com.example.proj_soundvault.ui.screen.auth.RegisterScreen
 import com.example.proj_soundvault.ui.screen.brand.BrandCatalogScreen
@@ -51,15 +54,21 @@ fun SoundVaultNavGraph(
         factory = OfferViewModel.Factory(offerRepository)
     )
 
-    // TODO CEK: sesuaikan nama StateFlow di BrandViewModel kamu
-    // Jika pakai uiState: val brandUiState by brandViewModel.uiState.collectAsState(); val brands = brandUiState.brands
     val brandUiState by brandViewModel.uiState.collectAsState()
     val brands = brandUiState.brands
+
+    val navigateToTab: (SoundVaultTab) -> Unit = { tab ->
+        navController.navigate(tab.route) {
+            popUpTo(SoundVaultTab.CATALOG.route) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
 
     // Arahkan otomatis saat status login / logout / refresh gagal berubah
     LaunchedEffect(session.isLoggedIn) {
         if (session.isLoggedIn) {
-            navController.navigate("home_catalog") {
+            navController.navigate(SoundVaultTab.CATALOG.route) {
                 popUpTo(0) { inclusive = true }
             }
         } else {
@@ -71,7 +80,7 @@ fun SoundVaultNavGraph(
 
     NavHost(
         navController = navController,
-        startDestination = if (session.isLoggedIn) "home_catalog" else Screen.Login.route
+        startDestination = if (session.isLoggedIn) SoundVaultTab.CATALOG.route else Screen.Login.route
     ) {
         composable(Screen.Login.route) {
             LoginScreen(
@@ -95,26 +104,50 @@ fun SoundVaultNavGraph(
             BrandCatalogScreen(
                 isAdmin = session.isAdmin,
                 userName = session.namaLengkap,
-                onLogout = { authViewModel.logout() }
+                onLogout = { authViewModel.logout() },
+                onNavigateBack = { navController.popBackStack() }
             )
         }
 
-        composable("home_catalog") {
+        composable(SoundVaultTab.CATALOG.route) {
             HomeCatalogScreen(
                 listingViewModel = listingViewModel,
                 brands = brands,
+                userName = session.namaLengkap,
+                userRole = if (session.isAdmin) "ADMIN" else "USER",
                 onItemClick = { itemId -> navController.navigate("item_detail/$itemId") },
                 onCreateClick = { navController.navigate("create_listing") },
-                onMyOffersClick = { navController.navigate("my_offers") },
-                onWishlistClick = { /* Disambungkan pada Week 13 (Wishlist) */ }
+                onMyOffersClick = { navigateToTab(SoundVaultTab.OFFERS) },
+                onLogout = { authViewModel.logout() },
+                onWishlistClick = { navigateToTab(SoundVaultTab.WISHLIST) },
+                onTabSelected = navigateToTab
             )
         }
 
-        composable("my_offers") {
+        composable(SoundVaultTab.OFFERS.route) {
             MyOffersScreen(
                 offerViewModel = offerViewModel,
-                onNavigateBack = { navController.popBackStack() },
-                onOfferAccepted = { listingViewModel.loadListings() }
+                onNavigateBack = { navigateToTab(SoundVaultTab.CATALOG) },
+                onOfferAccepted = { listingViewModel.loadListings() },
+                onTabSelected = navigateToTab
+            )
+        }
+
+        composable(SoundVaultTab.WISHLIST.route) {
+            WishlistPlaceholderScreen(
+                onTabSelected = navigateToTab
+            )
+        }
+
+        composable(SoundVaultTab.PROFILE.route) {
+            ProfileScreen(
+                userName = session.namaLengkap,
+                userEmail = session.email,
+                userRole = if (session.isAdmin) "ADMIN" else "USER",
+                onOpenBrands = { navController.navigate(Screen.BrandCatalog.route) },
+                onOpenOffers = { navigateToTab(SoundVaultTab.OFFERS) },
+                onLogout = { authViewModel.logout() },
+                onTabSelected = navigateToTab
             )
         }
 
@@ -131,7 +164,7 @@ fun SoundVaultNavGraph(
                 offerViewModel = offerViewModel,
                 onNavigateBack = { navController.popBackStack() },
                 onEditClick = { id -> navController.navigate("edit_listing/$id") },
-                onNavigateToMyOffers = { navController.navigate("my_offers") }
+                onNavigateToMyOffers = { navigateToTab(SoundVaultTab.OFFERS) }
             )
         }
 
