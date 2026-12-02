@@ -28,10 +28,13 @@ Riwayat revisi dokumen **System Requirement Specification (SRS)** proyek SoundVa
 
 ## Progress Mingguan (Weekly Progress)
 
-### Minggu 12 (1 Desember 2026)
+### Minggu 12 (1–2 Desember 2026)
 - **Pemisahan Repositori Backend API** ( `1e5a943` ): Memindahkan folder `soundvault-api` ke repositori terpisah [0220_API_SoundVault](https://github.com/Dioscuri222/0220_API_SoundVault) melalui commit bersih tanpa mengubah riwayat commit Android sebelumnya.
 - **Lapisan Data & ViewModel Modul Penawaran (`TransactionOffer`)** ( `18dc5e8` ): Menambahkan model respons JOIN `TransactionOffer` beserta DTO `NEGO` & `DIRECT_BUY`, 5 endpoint `/api/offers` pada `ApiService`, `OfferRepository` dengan parsing error JSON server, serta `OfferViewModel` (`StateFlow` tab `outgoing`/`incoming`, debounce pencarian 300 ms, filter status, dan aksi penawaran).
 - **Antarmuka UI Penawaran & Integrasi Navigasi (`UI-07` & `UI-08`)** ( `87eae0a` ): Menambahkan `OfferBottomSheet` (`NEGO` & `DIRECT_BUY`), `MyOffersScreen` (tab Penawaran Keluar & Masuk, filter status, dialog konfirmasi Batalkan/Terima/Tolak, serta tombol placeholder Cetak Kwitansi Week 14), tombol penawaran pada `ItemDetailScreen`, ikon akses cepat di `HomeCatalogScreen`, dan registrasi rute `my_offers` di `NavGraph`.
+- **Sistem Desain V2 Classic Blue & Komponen Navigasi Floating Notch** ( `21649ec`, `475a15c` ): Memigrasi tema aplikasi ke palet **Pantone 19-4052 TCX Classic Blue** (`#0F4C81`, `dynamicColor = false`) pada `Color.kt` & `Theme.kt`, serta menambahkan `FloatingNotchBottomBar` berbasis `Canvas` + animasi `spring` 4 tab (`Katalog`, `Penawaran`, `Wishlist`, `Profil`) dan komponen bersama `AudioVisualComponents` (`ClassicBlueHeroHeader`, `ModernConfirmDialog`, `categoryIcon`).
+- **Migrasi Antarmuka V2 Autentikasi, Katalog, Detail & Penawaran** ( `587cb6d`, `e94138d`, `74fb323`, `ef26307` ): Memperbarui tampilan `LoginScreen`, `RegisterScreen`, `HomeKatalogScreen` (hero header Classic Blue, search pill gelap, category strip, grid 2 kolom, `MultiFilterBottomSheet` V2 dengan filter Kondisi Barang terpisah), `ItemDetailScreen`, `OfferBottomSheet` (segmented switcher), dan `MyOffersScreen` (tab pill, kartu ber-strip status warna & perbandingan harga).
+- **Migrasi Katalog Brand, Form Listing, Profil Ringan & Integrasi Logout** ( `f5cdc43`, `4225bb5` ): Memperbarui `BrandCatalogScreen` (kartu monogram & dialog V2) dan `CreateEditListingScreen`, menambahkan `ProfilePlaceholderScreen` (placeholder Wishlist Week 13 + layar Profil ringan berbasis sesi dengan tombol Logout), serta menghubungkan seluruh 4 tab `FloatingNotchBottomBar`, `BrandCatalog`, dan aksi `authViewModel.logout()` pada `NavGraph`.
 
 ### Minggu 11 (23–26 November 2026)
 - **Finalisasi Revisi SRS & Dokumentasi** ( `8d353cf`, `7171022`, `227ca60` ): Memperbarui tabel riwayat revisi SRS hingga versi `1.0` dan merapikan catatan progres mingguan pada `README.md`.
