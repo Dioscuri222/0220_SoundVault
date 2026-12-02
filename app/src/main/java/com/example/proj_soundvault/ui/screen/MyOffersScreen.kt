@@ -1,35 +1,80 @@
 package com.example.proj_soundvault.ui.screen
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.ReceiptLong
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Cancel
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.proj_soundvault.data.model.OfferConstants
 import com.example.proj_soundvault.data.model.TransactionOffer
+import com.example.proj_soundvault.ui.components.ClassicBlueHeroHeader
+import com.example.proj_soundvault.ui.components.FloatingNotchBottomBar
+import com.example.proj_soundvault.ui.components.HeroCircleIconButton
+import com.example.proj_soundvault.ui.components.ModernConfirmDialog
+import com.example.proj_soundvault.ui.components.SoundVaultTab
+import com.example.proj_soundvault.ui.theme.CardBorder
+import com.example.proj_soundvault.ui.theme.ClassicBlue100
+import com.example.proj_soundvault.ui.theme.ClassicBlue200
+import com.example.proj_soundvault.ui.theme.ClassicBlue300
+import com.example.proj_soundvault.ui.theme.ClassicBlue50
+import com.example.proj_soundvault.ui.theme.ClassicBlue500
+import com.example.proj_soundvault.ui.theme.ClassicBlue700
+import com.example.proj_soundvault.ui.theme.ErrorRed
+import com.example.proj_soundvault.ui.theme.HeaderPillBorder
+import com.example.proj_soundvault.ui.theme.HeaderPillDark
+import com.example.proj_soundvault.ui.theme.IceBackground
+import com.example.proj_soundvault.ui.theme.InkDark
+import com.example.proj_soundvault.ui.theme.MutedText
+import com.example.proj_soundvault.ui.theme.SlateText
+import com.example.proj_soundvault.ui.theme.StatusAcceptedBg
+import com.example.proj_soundvault.ui.theme.StatusAcceptedStrip
+import com.example.proj_soundvault.ui.theme.StatusAcceptedText
+import com.example.proj_soundvault.ui.theme.StatusCompletedBg
+import com.example.proj_soundvault.ui.theme.StatusCompletedText
+import com.example.proj_soundvault.ui.theme.StatusNeutralBg
+import com.example.proj_soundvault.ui.theme.StatusNeutralText
+import com.example.proj_soundvault.ui.theme.StatusPendingBg
+import com.example.proj_soundvault.ui.theme.StatusPendingStrip
+import com.example.proj_soundvault.ui.theme.StatusPendingText
+import com.example.proj_soundvault.ui.theme.StatusRejectedBg
+import com.example.proj_soundvault.ui.theme.StatusRejectedText
+import com.example.proj_soundvault.ui.theme.SurfaceWhite
 import com.example.proj_soundvault.ui.viewmodel.OfferViewModel
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MyOffersScreen(
     offerViewModel: OfferViewModel,
     onNavigateBack: () -> Unit,
-    onOfferAccepted: () -> Unit = {}
+    onOfferAccepted: () -> Unit = {},
+    onTabSelected: (SoundVaultTab) -> Unit = { tab ->
+        if (tab == SoundVaultTab.CATALOG) onNavigateBack()
+    }
 ) {
     val uiState by offerViewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -53,246 +98,315 @@ fun MyOffersScreen(
         }
     }
 
-    val selectedTabIndex = if (uiState.activeTab == OfferConstants.TAB_OUTGOING) 0 else 1
+    val isOutgoing = uiState.activeTab == OfferConstants.TAB_OUTGOING
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Penawaran Saya", fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { offerViewModel.loadOffers() }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Muat Ulang")
-                    }
-                }
+        containerColor = IceBackground,
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.padding(bottom = 92.dp)
             )
-        },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        }
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(bottom = innerPadding.calculateBottomPadding())
         ) {
-            // Tab Penawaran Keluar (Pembeli) & Penawaran Masuk (Penjual)
-            TabRow(selectedTabIndex = selectedTabIndex) {
-                Tab(
-                    selected = selectedTabIndex == 0,
-                    onClick = { offerViewModel.onTabSelected(OfferConstants.TAB_OUTGOING) },
-                    text = { Text("Penawaran Keluar", fontWeight = FontWeight.SemiBold) }
-                )
-                Tab(
-                    selected = selectedTabIndex == 1,
-                    onClick = { offerViewModel.onTabSelected(OfferConstants.TAB_INCOMING) },
-                    text = { Text("Penawaran Masuk", fontWeight = FontWeight.SemiBold) }
-                )
-            }
-
-            // Kolom pencarian dengan debounce 300 ms
-            OutlinedTextField(
-                value = uiState.searchQuery,
-                onValueChange = { offerViewModel.onSearchQueryChanged(it) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                placeholder = { Text("Cari nama produk atau merek...") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (uiState.searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { offerViewModel.onSearchQueryChanged("") }) {
-                            Icon(Icons.Default.Clear, contentDescription = "Hapus Pencarian")
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp)
-            )
-
-            // Chip filter status penawaran
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                FilterChip(
-                    selected = uiState.selectedStatus == null,
-                    onClick = { offerViewModel.onStatusSelected(null) },
-                    label = { Text("Semua") }
-                )
-                OfferConstants.STATUSES.forEach { status ->
-                    FilterChip(
-                        selected = uiState.selectedStatus == status,
-                        onClick = {
-                            val next = if (uiState.selectedStatus == status) null else status
-                            offerViewModel.onStatusSelected(next)
-                        },
-                        label = {
-                            Text(
-                                when (status) {
-                                    OfferConstants.STATUS_PENDING -> "Menunggu"
-                                    OfferConstants.STATUS_ACCEPTED -> "Disetujui"
-                                    OfferConstants.STATUS_REJECTED -> "Ditolak"
-                                    OfferConstants.STATUS_CANCELLED -> "Dibatalkan"
-                                    OfferConstants.STATUS_COMPLETED -> "Selesai"
-                                    else -> status
-                                }
-                            )
-                        }
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Box(modifier = Modifier.fillMaxSize()) {
-                when {
-                    uiState.isLoading && uiState.offers.isEmpty() -> {
-                        CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            Column(modifier = Modifier.fillMaxSize()) {
+                // 1. Classic Blue Header + Segmented Pill Tab + Search Pill (11B)
+                ClassicBlueHeroHeader(bottomCornerRadius = 24.dp) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Penawaran Saya",
+                            color = Color.White,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        HeroCircleIconButton(
+                            icon = Icons.Rounded.Refresh,
+                            contentDescription = "Muat Ulang",
+                            onClick = { offerViewModel.loadOffers() }
+                        )
                     }
 
-                    uiState.offers.isEmpty() -> {
-                        Column(
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Segmented Pill Tab (Penawaran Keluar | Penawaran Masuk)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(42.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(HeaderPillDark)
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Box(
                             modifier = Modifier
-                                .align(Alignment.Center)
-                                .padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(if (isOutgoing) Color.White else Color.Transparent)
+                                .clickable { offerViewModel.onTabSelected(OfferConstants.TAB_OUTGOING) },
+                            contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = if (uiState.activeTab == OfferConstants.TAB_OUTGOING) {
-                                    "Belum ada penawaran keluar."
-                                } else {
-                                    "Belum ada penawaran masuk."
-                                },
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
+                                text = "Penawaran Keluar",
+                                color = if (isOutgoing) ClassicBlue500 else ClassicBlue200,
+                                fontSize = 12.sp,
+                                fontWeight = if (isOutgoing) FontWeight.Bold else FontWeight.Medium
                             )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(if (!isOutgoing) Color.White else Color.Transparent)
+                                .clickable { offerViewModel.onTabSelected(OfferConstants.TAB_INCOMING) },
+                            contentAlignment = Alignment.Center
+                        ) {
                             Text(
-                                text = "Ubah filter status atau ajukan penawaran dari halaman detail produk.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = "Penawaran Masuk",
+                                color = if (!isOutgoing) ClassicBlue500 else ClassicBlue200,
+                                fontSize = 12.sp,
+                                fontWeight = if (!isOutgoing) FontWeight.Bold else FontWeight.Medium
                             )
                         }
                     }
 
-                    else -> {
-                        LazyColumn(
-                            contentPadding = PaddingValues(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            items(uiState.offers, key = { it.idOffer }) { offer ->
-                                OfferItemCard(
-                                    offer = offer,
-                                    isIncoming = uiState.activeTab == OfferConstants.TAB_INCOMING,
-                                    isSubmitting = uiState.isSubmitting,
-                                    onCancelClick = { pendingCancelOffer = offer },
-                                    onAcceptClick = {
-                                        pendingRespondAction = offer to OfferConstants.STATUS_ACCEPTED
-                                    },
-                                    onRejectClick = {
-                                        pendingRespondAction = offer to OfferConstants.STATUS_REJECTED
-                                    },
-                                    onPrintReceiptClick = {
-                                        coroutineScope.launch {
-                                            snackbarHostState.showSnackbar(
-                                                "Fitur cetak kwitansi PDF untuk transaksi #${offer.idOffer} akan diaktifkan pada Week 14."
-                                            )
-                                        }
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Search Pill Bar gelap transparan
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(42.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(HeaderPillDark)
+                            .border(1.dp, HeaderPillBorder, RoundedCornerShape(12.dp))
+                            .padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = null,
+                            tint = ClassicBlue300,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Box(modifier = Modifier.weight(1f)) {
+                            if (uiState.searchQuery.isEmpty()) {
+                                Text(
+                                    text = "Cari nama produk atau merek...",
+                                    color = ClassicBlue200.copy(alpha = 0.78f),
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            BasicTextField(
+                                value = uiState.searchQuery,
+                                onValueChange = { offerViewModel.onSearchQueryChanged(it) },
+                                singleLine = true,
+                                textStyle = TextStyle(color = Color.White, fontSize = 13.sp),
+                                cursorBrush = SolidColor(ClassicBlue300),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        if (uiState.searchQuery.isNotEmpty()) {
+                            Icon(
+                                imageVector = Icons.Rounded.Clear,
+                                contentDescription = "Hapus Pencarian",
+                                tint = ClassicBlue200,
+                                modifier = Modifier
+                                    .size(17.dp)
+                                    .clickable { offerViewModel.onSearchQueryChanged("") }
+                            )
+                        }
+                    }
+                }
+
+                // 2. Status Filter Chips
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = uiState.selectedStatus == null,
+                        onClick = { offerViewModel.onStatusSelected(null) },
+                        label = { Text("Semua") },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = ClassicBlue500,
+                            selectedLabelColor = Color.White,
+                            containerColor = SurfaceWhite
+                        )
+                    )
+                    OfferConstants.STATUSES.forEach { status ->
+                        val selected = uiState.selectedStatus == status
+                        FilterChip(
+                            selected = selected,
+                            onClick = {
+                                offerViewModel.onStatusSelected(if (selected) null else status)
+                            },
+                            label = {
+                                Text(
+                                    when (status) {
+                                        OfferConstants.STATUS_PENDING -> "Menunggu"
+                                        OfferConstants.STATUS_ACCEPTED -> "Disetujui"
+                                        OfferConstants.STATUS_REJECTED -> "Ditolak"
+                                        OfferConstants.STATUS_CANCELLED -> "Dibatalkan"
+                                        OfferConstants.STATUS_COMPLETED -> "Selesai"
+                                        else -> status
                                     }
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = ClassicBlue500,
+                                selectedLabelColor = Color.White,
+                                containerColor = SurfaceWhite
+                            )
+                        )
+                    }
+                }
+
+                // 3. Offers List
+                Box(modifier = Modifier.weight(1f)) {
+                    when {
+                        uiState.isLoading && uiState.offers.isEmpty() -> {
+                            CircularProgressIndicator(
+                                color = ClassicBlue500,
+                                modifier = Modifier.align(Alignment.Center)
+                            )
+                        }
+
+                        uiState.offers.isEmpty() -> {
+                            Column(
+                                modifier = Modifier
+                                    .align(Alignment.Center)
+                                    .padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = if (isOutgoing) "Belum ada penawaran keluar." else "Belum ada penawaran masuk.",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = InkDark
+                                )
+                                Text(
+                                    text = "Ubah filter status atau ajukan penawaran dari halaman detail produk.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = SlateText
                                 )
                             }
                         }
+
+                        else -> {
+                            LazyColumn(
+                                contentPadding = PaddingValues(
+                                    start = 16.dp,
+                                    end = 16.dp,
+                                    top = 2.dp,
+                                    bottom = 118.dp
+                                ),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                items(uiState.offers, key = { it.idOffer }) { offer ->
+                                    OfferItemCardV2(
+                                        offer = offer,
+                                        isIncoming = !isOutgoing,
+                                        isSubmitting = uiState.isSubmitting,
+                                        onCancelClick = { pendingCancelOffer = offer },
+                                        onAcceptClick = {
+                                            pendingRespondAction = offer to OfferConstants.STATUS_ACCEPTED
+                                        },
+                                        onRejectClick = {
+                                            pendingRespondAction = offer to OfferConstants.STATUS_REJECTED
+                                        },
+                                        onPrintReceiptClick = {
+                                            coroutineScope.launch {
+                                                snackbarHostState.showSnackbar(
+                                                    "Fitur cetak kwitansi PDF untuk transaksi #${offer.idOffer} akan diaktifkan pada Week 14."
+                                                )
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
+
+            // Floating Notch Navigation Bar (Aktif di Penawaran)
+            FloatingNotchBottomBar(
+                selectedTab = SoundVaultTab.OFFERS,
+                onTabSelected = onTabSelected,
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
         }
     }
 
-    // Dialog Konfirmasi Pembatalan Penawaran oleh Pembeli (REQ-30)
+    // Dialog Konfirmasi Batalkan Penawaran (REQ-30)
     pendingCancelOffer?.let { offer ->
-        AlertDialog(
-            onDismissRequest = { pendingCancelOffer = null },
-            title = { Text("Batalkan Penawaran?") },
-            text = {
-                Text(
-                    "Yakin ingin membatalkan penawaran sebesar ${offer.formattedOfferedPrice()} untuk \"${offer.itemName ?: "Produk #${offer.itemId}"}\"?"
-                )
+        ModernConfirmDialog(
+            title = "Batalkan Penawaran?",
+            message = "Yakin ingin membatalkan penawaran sebesar ${offer.formattedOfferedPrice()} untuk \"${offer.itemName ?: "Produk #${offer.itemId}"}\"?",
+            confirmText = "Ya, Batalkan",
+            dismissText = "Tidak",
+            icon = Icons.Rounded.Cancel,
+            isDestructive = true,
+            onConfirm = {
+                val id = offer.idOffer
+                pendingCancelOffer = null
+                offerViewModel.cancelOffer(id)
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val id = offer.idOffer
-                        pendingCancelOffer = null
-                        offerViewModel.cancelOffer(id)
-                    }
-                ) {
-                    Text("Ya, Batalkan", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingCancelOffer = null }) {
-                    Text("Tidak")
-                }
-            }
+            onDismiss = { pendingCancelOffer = null }
         )
     }
 
-    // Dialog Konfirmasi Terima / Tolak Penawaran oleh Penjual (REQ-28 & REQ-29)
+    // Dialog Konfirmasi Terima / Tolak Penawaran (REQ-28 & REQ-29)
     pendingRespondAction?.let { (offer, action) ->
         val isAccept = action == OfferConstants.STATUS_ACCEPTED
-        AlertDialog(
-            onDismissRequest = { pendingRespondAction = null },
-            title = {
-                Text(if (isAccept) "Terima Penawaran?" else "Tolak Penawaran?")
+        ModernConfirmDialog(
+            title = if (isAccept) "Terima Penawaran?" else "Tolak Penawaran?",
+            message = if (isAccept) {
+                "Menerima tawaran ${offer.formattedOfferedPrice()} dari ${offer.buyerName ?: "Pembeli"} akan mengubah status produk menjadi SOLD dan menolak otomatis seluruh tawaran PENDING lainnya."
+            } else {
+                "Yakin ingin menolak tawaran ${offer.formattedOfferedPrice()} dari ${offer.buyerName ?: "Pembeli"}?"
             },
-            text = {
-                Text(
-                    if (isAccept) {
-                        "Menerima tawaran ${offer.formattedOfferedPrice()} dari ${offer.buyerName ?: "Pembeli"} akan mengubah status produk menjadi SOLD dan menolak otomatis seluruh tawaran PENDING lainnya."
-                    } else {
-                        "Yakin ingin menolak tawaran ${offer.formattedOfferedPrice()} dari ${offer.buyerName ?: "Pembeli"}?"
+            confirmText = if (isAccept) "Ya, Terima" else "Ya, Tolak",
+            dismissText = "Batal",
+            icon = if (isAccept) Icons.Rounded.CheckCircle else Icons.Rounded.Cancel,
+            isDestructive = !isAccept,
+            onConfirm = {
+                val id = offer.idOffer
+                pendingRespondAction = null
+                offerViewModel.respondOffer(
+                    offerId = id,
+                    action = action,
+                    onSuccess = {
+                        if (isAccept) onOfferAccepted()
                     }
                 )
             },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val id = offer.idOffer
-                        pendingRespondAction = null
-                        offerViewModel.respondOffer(
-                            offerId = id,
-                            action = action,
-                            onSuccess = {
-                                if (isAccept) onOfferAccepted()
-                            }
-                        )
-                    },
-                    colors = if (isAccept) {
-                        ButtonDefaults.buttonColors()
-                    } else {
-                        ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                    }
-                ) {
-                    Text(if (isAccept) "Ya, Terima" else "Ya, Tolak", fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingRespondAction = null }) {
-                    Text("Batal")
-                }
-            }
+            onDismiss = { pendingRespondAction = null }
         )
     }
 }
 
 @Composable
-private fun OfferItemCard(
+private fun OfferItemCardV2(
     offer: TransactionOffer,
     isIncoming: Boolean,
     isSubmitting: Boolean,
@@ -301,147 +415,167 @@ private fun OfferItemCard(
     onRejectClick: () -> Unit,
     onPrintReceiptClick: () -> Unit
 ) {
-    ElevatedCard(
+    val accentStripColor = when (offer.status.uppercase()) {
+        OfferConstants.STATUS_PENDING -> StatusPendingStrip
+        OfferConstants.STATUS_ACCEPTED -> StatusAcceptedStrip
+        OfferConstants.STATUS_REJECTED -> ErrorRed
+        OfferConstants.STATUS_COMPLETED -> ClassicBlue500
+        else -> StatusNeutralText
+    }
+
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp)
+        shape = RoundedCornerShape(16.dp),
+        color = SurfaceWhite,
+        shadowElevation = 3.dp,
+        border = BorderStroke(1.dp, CardBorder)
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .height(IntrinsicSize.Min)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            // Strip warna status di sisi kiri kartu (11B)
+            Box(
+                modifier = Modifier
+                    .width(5.dp)
+                    .fillMaxHeight()
+                    .background(accentStripColor)
+            )
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "${(offer.brandName ?: "AUDIO").uppercase()} • ${offer.formattedOfferType().uppercase()}",
+                        color = ClassicBlue500,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    OfferStatusBadgeV2(status = offer.status)
+                }
+
                 Text(
-                    text = offer.brandName ?: "Merek Audio",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
+                    text = offer.itemName ?: "Produk #${offer.itemId}",
+                    color = InkDark,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
                 )
-                OfferStatusBadge(status = offer.status)
-            }
 
-            Text(
-                text = offer.itemName ?: "Produk #${offer.itemId}",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = "Tawaran (${offer.formattedOfferType()})",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = offer.formattedOfferedPrice(),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                }
-                if (!offer.listingPrice.isNullOrBlank()) {
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            text = "Harga Listing",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = offer.formattedListingPrice(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
-            }
-
-            HorizontalDivider()
-
-            val counterpartLabel = if (isIncoming) "Pembeli" else "Penjual"
-            val counterpartName = if (isIncoming) {
-                offer.buyerName ?: "User #${offer.buyerId}"
-            } else {
-                offer.sellerName ?: "User #${offer.sellerId ?: "-"}"
-            }
-            val counterpartPhone = if (isIncoming) offer.buyerPhone else offer.sellerPhone
-
-            Text(
-                text = buildString {
-                    append("$counterpartLabel: $counterpartName")
-                    if (!counterpartPhone.isNullOrBlank()) {
-                        append(" ($counterpartPhone)")
-                    }
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            // Tombol aksi sesuai peran & status
-            when {
-                !isIncoming && offer.status.equals(OfferConstants.STATUS_PENDING, ignoreCase = true) -> {
-                    OutlinedButton(
-                        onClick = onCancelClick,
-                        enabled = !isSubmitting,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error
-                        )
-                    ) {
-                        Text("Batalkan Penawaran", fontWeight = FontWeight.SemiBold)
-                    }
-                }
-
-                isIncoming && offer.status.equals(OfferConstants.STATUS_PENDING, ignoreCase = true) -> {
+                // Kotak perbandingan Harga Tawaran vs Harga Listing (11B)
+                Surface(
+                    color = ClassicBlue50,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Text(
+                            text = "Tawaran: ${offer.formattedOfferedPrice()}",
+                            color = ClassicBlue500,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        if (!offer.listingPrice.isNullOrBlank()) {
+                            Text(
+                                text = "Listing: ${offer.formattedListingPrice()}",
+                                color = MutedText,
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
+                }
+
+                val counterpartLabel = if (isIncoming) "Pembeli" else "Penjual"
+                val counterpartName = if (isIncoming) {
+                    offer.buyerName ?: "User #${offer.buyerId}"
+                } else {
+                    offer.sellerName ?: "User #${offer.sellerId ?: "-"}"
+                }
+                val counterpartPhone = if (isIncoming) offer.buyerPhone else offer.sellerPhone
+
+                Text(
+                    text = buildString {
+                        append("$counterpartLabel: $counterpartName")
+                        if (!counterpartPhone.isNullOrBlank()) append(" ($counterpartPhone)")
+                    },
+                    fontSize = 12.sp,
+                    color = SlateText
+                )
+
+                // Tombol aksi sesuai peran & status
+                when {
+                    !isIncoming && offer.status.equals(OfferConstants.STATUS_PENDING, ignoreCase = true) -> {
                         OutlinedButton(
-                            onClick = onRejectClick,
+                            onClick = onCancelClick,
                             enabled = !isSubmitting,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(10.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = MaterialTheme.colorScheme.error
+                            border = BorderStroke(1.2.dp, ErrorRed),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = ErrorRed)
+                        ) {
+                            Text("Batalkan Penawaran", fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    isIncoming && offer.status.equals(OfferConstants.STATUS_PENDING, ignoreCase = true) -> {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = onRejectClick,
+                                enabled = !isSubmitting,
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.2.dp, ErrorRed),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = ErrorRed)
+                            ) {
+                                Text("Tolak", fontWeight = FontWeight.Bold)
+                            }
+                            Button(
+                                onClick = onAcceptClick,
+                                enabled = !isSubmitting,
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = ClassicBlue500)
+                            ) {
+                                Text("Terima", fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+
+                    offer.status.equals(OfferConstants.STATUS_ACCEPTED, ignoreCase = true) -> {
+                        FilledTonalButton(
+                            onClick = onPrintReceiptClick,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = ClassicBlue100,
+                                contentColor = ClassicBlue700
                             )
                         ) {
-                            Text("Tolak", fontWeight = FontWeight.SemiBold)
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ReceiptLong,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Cetak Kwitansi (Week 14)", fontWeight = FontWeight.Bold)
                         }
-                        Button(
-                            onClick = onAcceptClick,
-                            enabled = !isSubmitting,
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Text("Terima", fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-
-                offer.status.equals(OfferConstants.STATUS_ACCEPTED, ignoreCase = true) -> {
-                    FilledTonalButton(
-                        onClick = onPrintReceiptClick,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Icon(
-                            Icons.Default.ReceiptLong,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Cetak Kwitansi (Week 14)", fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -450,26 +584,23 @@ private fun OfferItemCard(
 }
 
 @Composable
-private fun OfferStatusBadge(status: String) {
+private fun OfferStatusBadgeV2(status: String) {
     val (bgColor, textColor, label) = when (status.uppercase()) {
-        OfferConstants.STATUS_PENDING -> Triple(Color(0xFFFFF3CD), Color(0xFF856404), "Menunggu")
-        OfferConstants.STATUS_ACCEPTED -> Triple(Color(0xFFD1E7DD), Color(0xFF0F5132), "Disetujui")
-        OfferConstants.STATUS_REJECTED -> Triple(Color(0xFFF8D7DA), Color(0xFF842029), "Ditolak")
-        OfferConstants.STATUS_CANCELLED -> Triple(Color(0xFFE2E3E5), Color(0xFF41464B), "Dibatalkan")
-        OfferConstants.STATUS_COMPLETED -> Triple(Color(0xFFCFE2FF), Color(0xFF084298), "Selesai")
-        else -> Triple(Color(0xFFE2E3E5), Color(0xFF41464B), status)
+        OfferConstants.STATUS_PENDING -> Triple(StatusPendingBg, StatusPendingText, "Menunggu")
+        OfferConstants.STATUS_ACCEPTED -> Triple(StatusAcceptedBg, StatusAcceptedText, "Disetujui")
+        OfferConstants.STATUS_REJECTED -> Triple(StatusRejectedBg, StatusRejectedText, "Ditolak")
+        OfferConstants.STATUS_CANCELLED -> Triple(StatusNeutralBg, StatusNeutralText, "Dibatalkan")
+        OfferConstants.STATUS_COMPLETED -> Triple(StatusCompletedBg, StatusCompletedText, "Selesai")
+        else -> Triple(StatusNeutralBg, StatusNeutralText, status)
     }
 
-    Surface(
-        color = bgColor,
-        shape = RoundedCornerShape(8.dp)
-    ) {
+    Surface(color = bgColor, shape = RoundedCornerShape(6.dp)) {
         Text(
             text = label,
             color = textColor,
-            style = MaterialTheme.typography.labelSmall,
+            fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
         )
     }
 }
