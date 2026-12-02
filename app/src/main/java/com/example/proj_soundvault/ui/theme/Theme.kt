@@ -1,6 +1,5 @@
 package com.example.proj_soundvault.ui.theme
 
-import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -9,35 +8,60 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+    primary = ClassicBlue300,
+    onPrimary = ClassicBlue700,
+    primaryContainer = ClassicBlue500,
+    onPrimaryContainer = Color.White,
+    secondary = ClassicBlue200,
+    onSecondary = ClassicBlue700,
+    secondaryContainer = DarkSurfaceVariant,
+    onSecondaryContainer = ClassicBlue100,
+    tertiary = TertiaryBrass,
+    background = DarkBackground,
+    onBackground = DarkOnSurface,
+    surface = DarkSurface,
+    onSurface = DarkOnSurface,
+    surfaceVariant = DarkSurfaceVariant,
+    onSurfaceVariant = DarkOnSurfaceVariant,
+    outline = OutlineMedium,
+    outlineVariant = NavDarkBorder,
+    error = Color(0xFFFCA5A5)
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
+    primary = ClassicBlue500,
     onPrimary = Color.White,
+    primaryContainer = ClassicBlue100,
+    onPrimaryContainer = ClassicBlue700,
+    secondary = SecondarySlate,
     onSecondary = Color.White,
+    secondaryContainer = ClassicBlue50,
+    onSecondaryContainer = ClassicBlue700,
+    tertiary = TertiaryBrass,
     onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+    background = IceBackground,
+    onBackground = InkDark,
+    surface = SurfaceWhite,
+    onSurface = InkDark,
+    surfaceVariant = ClassicBlue50,
+    onSurfaceVariant = SlateText,
+    outline = OutlineMedium,
+    outlineVariant = OutlineSoft,
+    error = ErrorRed,
+    onError = Color.White,
+    errorContainer = ErrorSoftBg,
+    onErrorContainer = ErrorRed
 )
 
 @Composable
 fun Proj_SoundVaultTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
+    // Dimatikan secara default agar palet Pantone 19-4052 Classic Blue konsisten di Android 12+
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
