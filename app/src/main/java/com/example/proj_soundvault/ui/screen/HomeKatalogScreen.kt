@@ -1,33 +1,71 @@
 package com.example.proj_soundvault.ui.screen
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.LocalOffer
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.proj_soundvault.data.model.AudioBrand
 import com.example.proj_soundvault.data.model.ListingConstants
 import com.example.proj_soundvault.data.model.ListingFilter
 import com.example.proj_soundvault.data.model.ListingItem
+import com.example.proj_soundvault.ui.components.ClassicBlueHeroHeader
+import com.example.proj_soundvault.ui.components.FloatingNotchBottomBar
+import com.example.proj_soundvault.ui.components.HeroCircleIconButton
+import com.example.proj_soundvault.ui.components.ModernConfirmDialog
+import com.example.proj_soundvault.ui.components.SoundVaultTab
+import com.example.proj_soundvault.ui.components.categoryIcon
+import com.example.proj_soundvault.ui.theme.CardBorder
+import com.example.proj_soundvault.ui.theme.ClassicBlue100
+import com.example.proj_soundvault.ui.theme.ClassicBlue200
+import com.example.proj_soundvault.ui.theme.ClassicBlue300
+import com.example.proj_soundvault.ui.theme.ClassicBlue400
+import com.example.proj_soundvault.ui.theme.ClassicBlue50
+import com.example.proj_soundvault.ui.theme.ClassicBlue500
+import com.example.proj_soundvault.ui.theme.HeaderPillBorder
+import com.example.proj_soundvault.ui.theme.HeaderPillDark
+import com.example.proj_soundvault.ui.theme.IceBackground
+import com.example.proj_soundvault.ui.theme.InkDark
+import com.example.proj_soundvault.ui.theme.OutlineSoft
+import com.example.proj_soundvault.ui.theme.SecondarySlate
+import com.example.proj_soundvault.ui.theme.SlateText
+import com.example.proj_soundvault.ui.theme.StatusAvailableBg
+import com.example.proj_soundvault.ui.theme.StatusAvailableText
+import com.example.proj_soundvault.ui.theme.StatusNeutralBg
+import com.example.proj_soundvault.ui.theme.StatusNeutralText
+import com.example.proj_soundvault.ui.theme.StatusPendingBg
+import com.example.proj_soundvault.ui.theme.StatusPendingText
+import com.example.proj_soundvault.ui.theme.SurfaceWhite
 import com.example.proj_soundvault.ui.viewmodel.ListingViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -35,10 +73,16 @@ import com.example.proj_soundvault.ui.viewmodel.ListingViewModel
 fun HomeCatalogScreen(
     listingViewModel: ListingViewModel,
     brands: List<AudioBrand>,
+    userName: String = "",
+    userRole: String = "",
     onItemClick: (Int) -> Unit,
     onCreateClick: () -> Unit,
     onMyOffersClick: () -> Unit = {},
-    onWishlistClick: (ListingItem) -> Unit = {}
+    onLogout: () -> Unit = {},
+    onWishlistClick: (ListingItem) -> Unit = {},
+    onTabSelected: (SoundVaultTab) -> Unit = { tab ->
+        if (tab == SoundVaultTab.OFFERS) onMyOffersClick()
+    }
 ) {
     val listings by listingViewModel.listings.collectAsState()
     val filterState by listingViewModel.filterState.collectAsState()
@@ -48,6 +92,7 @@ fun HomeCatalogScreen(
 
     val snackbarHostState = remember { SnackbarHostState() }
     var showFilterSheet by remember { mutableStateOf(false) }
+    var showLogoutDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(errorMessage, successMessage) {
         errorMessage?.let {
@@ -61,149 +106,365 @@ fun HomeCatalogScreen(
     }
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Katalog SoundVault", fontWeight = FontWeight.Bold) },
-                actions = {
-                    IconButton(onClick = onMyOffersClick) {
-                        Icon(Icons.Default.LocalOffer, contentDescription = "Penawaran Saya")
-                    }
-                    IconButton(onClick = { listingViewModel.loadListings() }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Muat Ulang")
-                    }
-                    BadgedBox(
-                        badge = {
-                            val activeCount = filterState.activeFilterCount()
-                            if (activeCount > 0) {
-                                Badge { Text(activeCount.toString()) }
-                            }
-                        }
-                    ) {
-                        IconButton(onClick = { showFilterSheet = true }) {
-                            Icon(Icons.Default.FilterList, contentDescription = "Multi-Filter Spesifikasi")
-                        }
-                    }
-                }
+        containerColor = IceBackground,
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.padding(bottom = 92.dp)
             )
-        },
-        floatingActionButton = {
-            FloatingActionButton(onClick = onCreateClick) {
-                Icon(Icons.Default.Add, contentDescription = "Pasang Listing Baru")
-            }
-        },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        }
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(bottom = innerPadding.calculateBottomPadding())
         ) {
-            // Kolom pencarian dengan debounce 300 ms di ViewModel
-            OutlinedTextField(
-                value = filterState.search,
-                onValueChange = { listingViewModel.onSearchQueryChanged(it) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                placeholder = { Text("Cari IEM, DAC, kabel, atau deskripsi...") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (filterState.search.isNotEmpty()) {
-                        IconButton(onClick = { listingViewModel.onSearchQueryChanged("") }) {
-                            Icon(Icons.Default.Clear, contentDescription = "Hapus Pencarian")
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp)
-            )
-
-            // Baris chip filter cepat kategori
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                FilterChip(
-                    selected = filterState.category == null,
-                    onClick = { listingViewModel.onCategorySelected(null) },
-                    label = { Text("Semua") }
-                )
-                ListingConstants.CATEGORIES.forEach { category ->
-                    FilterChip(
-                        selected = filterState.category == category,
-                        onClick = {
-                            val next = if (filterState.category == category) null else category
-                            listingViewModel.onCategorySelected(next)
-                        },
-                        label = {
+            Column(modifier = Modifier.fillMaxSize()) {
+                // 1. Classic Blue Hero Header (08B)
+                ClassicBlueHeroHeader(bottomCornerRadius = 24.dp) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                when (category) {
-                                    "DAC_AMP" -> "DAC/Amp"
-                                    "CABLE" -> "Kabel"
-                                    "ACCESSORY" -> "Aksesori"
-                                    else -> category
-                                }
+                                text = "SoundVault • Bursa Personal Audio",
+                                color = ClassicBlue300,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium
                             )
-                        }
-                    )
-                }
-                if (filterState.hasActiveFilters()) {
-                    AssistChip(
-                        onClick = { listingViewModel.resetFilters() },
-                        label = { Text("Reset Filter") }
-                    )
-                }
-            }
-
-            // Konten utama: Loading / Empty State / Daftar Kartu
-            Box(modifier = Modifier.fillMaxSize()) {
-                when {
-                    isLoading && listings.isEmpty() -> {
-                        CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-                    }
-                    listings.isEmpty() -> {
-                        Column(
-                            modifier = Modifier
-                                .align(Alignment.Center)
-                                .padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
                             Text(
-                                text = "Produk audio tidak ditemukan",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
+                                text = "Katalog Audio",
+                                color = Color.White,
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.Bold
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "Coba ubah kata kunci pencarian atau reset filter spesifikasi.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            OutlinedButton(onClick = { listingViewModel.resetFilters() }) {
-                                Text("Coba Lagi / Reset")
+                            if (userName.isNotBlank()) {
+                                Text(
+                                    text = buildString {
+                                        append(userName)
+                                        if (userRole.isNotBlank()) append(" • $userRole")
+                                    },
+                                    color = ClassicBlue200,
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
-                    }
-                    else -> {
-                        LazyColumn(
-                            contentPadding = PaddingValues(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            items(listings, key = { it.idItem }) { item ->
-                                ListingItemCard(
-                                    item = item,
-                                    onClick = { onItemClick(item.idItem) },
-                                    onWishlistClick = { onWishlistClick(item) }
+                            HeroCircleIconButton(
+                                icon = Icons.Rounded.Add,
+                                contentDescription = "Pasang Listing Baru",
+                                onClick = onCreateClick,
+                                containerColor = ClassicBlue400,
+                                borderColor = ClassicBlue300.copy(alpha = 0.4f)
+                            )
+                            HeroCircleIconButton(
+                                icon = Icons.Rounded.Refresh,
+                                contentDescription = "Muat Ulang",
+                                onClick = { listingViewModel.loadListings() }
+                            )
+                            HeroCircleIconButton(
+                                icon = Icons.AutoMirrored.Rounded.Logout,
+                                contentDescription = "Logout",
+                                onClick = { showLogoutDialog = true },
+                                iconTint = Color(0xFFFCA5A5)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Search Pill Bar gelap transparan + tombol Multi-Filter (08B)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(HeaderPillDark)
+                            .border(1.dp, HeaderPillBorder, RoundedCornerShape(14.dp))
+                            .padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = null,
+                            tint = ClassicBlue300,
+                            modifier = Modifier.size(19.dp)
+                        )
+                        Box(modifier = Modifier.weight(1f)) {
+                            if (filterState.search.isEmpty()) {
+                                Text(
+                                    text = "Cari \"Tangzu\", \"Moondrop\", \"1DD\"...",
+                                    color = ClassicBlue200.copy(alpha = 0.78f),
+                                    fontSize = 13.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            BasicTextField(
+                                value = filterState.search,
+                                onValueChange = { listingViewModel.onSearchQueryChanged(it) },
+                                singleLine = true,
+                                textStyle = TextStyle(
+                                    color = Color.White,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Normal
+                                ),
+                                cursorBrush = SolidColor(ClassicBlue300),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        if (filterState.search.isNotEmpty()) {
+                            Icon(
+                                imageVector = Icons.Rounded.Clear,
+                                contentDescription = "Hapus Pencarian",
+                                tint = ClassicBlue200,
+                                modifier = Modifier
+                                    .size(18.dp)
+                                    .clickable { listingViewModel.onSearchQueryChanged("") }
+                            )
+                        }
+                        BadgedBox(
+                            badge = {
+                                val count = filterState.activeFilterCount()
+                                if (count > 0) {
+                                    Badge(
+                                        containerColor = Color(0xFF3B82F6),
+                                        contentColor = Color.White
+                                    ) {
+                                        Text(count.toString(), fontSize = 10.sp)
+                                    }
+                                }
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Tune,
+                                contentDescription = "Multi-Filter Spesifikasi",
+                                tint = ClassicBlue300,
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .clickable { showFilterSheet = true }
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Category Icon Strip di dalam header Classic Blue (08B)
+                    val categoryItems = listOf(
+                        null to "Semua",
+                        "IEM" to "IEM",
+                        "DAC_AMP" to "DAC/Amp",
+                        "CABLE" to "Kabel",
+                        "ACCESSORY" to "Aksesori"
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        categoryItems.forEach { (catKey, label) ->
+                            val isSelected = filterState.category == catKey
+                            Column(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable { listingViewModel.onCategorySelected(catKey) }
+                                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = categoryIcon(catKey),
+                                    contentDescription = label,
+                                    tint = if (isSelected) Color.White else ClassicBlue200.copy(alpha = 0.72f),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Text(
+                                    text = label,
+                                    color = if (isSelected) Color.White else ClassicBlue200.copy(alpha = 0.75f),
+                                    fontSize = 10.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .width(26.dp)
+                                        .height(3.dp)
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(if (isSelected) Color.White else Color.Transparent)
                                 )
                             }
                         }
                     }
                 }
+
+                // 2. Main Catalog Grid Area
+                Box(modifier = Modifier.weight(1f)) {
+                    when {
+                        isLoading && listings.isEmpty() -> {
+                            CircularProgressIndicator(
+                                color = ClassicBlue500,
+                                modifier = Modifier.align(Alignment.Center)
+                            )
+                        }
+
+                        listings.isEmpty() -> {
+                            Column(
+                                modifier = Modifier
+                                    .align(Alignment.Center)
+                                    .padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "Belum ada listing yang sesuai",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = InkDark
+                                )
+                                Text(
+                                    text = "Coba ubah kata kunci atau reset filter spesifikasi Anda.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = SlateText
+                                )
+                                if (filterState.hasActiveFilters() || filterState.search.isNotBlank()) {
+                                    Button(
+                                        onClick = { listingViewModel.resetFilters() },
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = ClassicBlue500)
+                                    ) {
+                                        Text("Reset Semua Filter")
+                                    }
+                                }
+                            }
+                        }
+
+                        else -> {
+                            LazyVerticalGrid(
+                                columns = GridCells.Fixed(2),
+                                contentPadding = PaddingValues(
+                                    start = 16.dp,
+                                    end = 16.dp,
+                                    top = 14.dp,
+                                    bottom = 118.dp
+                                ),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.fillMaxSize()
+                            ) {
+                                // Highlight Banner
+                                item(span = { GridItemSpan(2) }) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .background(
+                                                Brush.horizontalGradient(
+                                                    listOf(ClassicBlue500, Color(0xFF1D6BB0))
+                                                )
+                                            )
+                                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                                        ) {
+                                            Text(
+                                                text = "✦ BURSA AUDIOPHILE TERPERCAYA",
+                                                color = ClassicBlue300,
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            Text(
+                                                text = "Nego Harga atau Beli Langsung",
+                                                color = Color.White,
+                                                fontSize = 14.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Surface(
+                                            color = Color.White,
+                                            shape = RoundedCornerShape(10.dp),
+                                            modifier = Modifier.clickable(onClick = onCreateClick)
+                                        ) {
+                                            Text(
+                                                text = "Jual Gear",
+                                                color = ClassicBlue500,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                            )
+                                        }
+                                    }
+                                }
+
+                                // Section Heading
+                                item(span = { GridItemSpan(2) }) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = 2.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "Katalog Terbaru",
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = InkDark
+                                        )
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            if (filterState.hasActiveFilters()) {
+                                                Text(
+                                                    text = "Reset",
+                                                    color = MaterialTheme.colorScheme.error,
+                                                    fontSize = 12.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    modifier = Modifier.clickable { listingViewModel.resetFilters() }
+                                                )
+                                            }
+                                            Text(
+                                                text = "${listings.size} produk",
+                                                color = ClassicBlue500,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        }
+                                    }
+                                }
+
+                                // 2-Column Product Cards
+                                items(listings, key = { it.idItem }) { item ->
+                                    ListingGridCard(
+                                        item = item,
+                                        onClick = { onItemClick(item.idItem) },
+                                        onWishlistClick = { onWishlistClick(item) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
+
+            // 3. Floating Notch Navigation Bar (Aktif di Katalog)
+            FloatingNotchBottomBar(
+                selectedTab = SoundVaultTab.CATALOG,
+                onTabSelected = onTabSelected,
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
         }
     }
 
@@ -229,84 +490,137 @@ fun HomeCatalogScreen(
             }
         )
     }
+
+    if (showLogoutDialog) {
+        ModernConfirmDialog(
+            title = "Konfirmasi Logout",
+            message = "Apakah Anda yakin ingin keluar dari akun SoundVault?",
+            confirmText = "Ya, Keluar",
+            dismissText = "Tidak",
+            icon = Icons.AutoMirrored.Rounded.Logout,
+            isDestructive = true,
+            onConfirm = {
+                showLogoutDialog = false
+                onLogout()
+            },
+            onDismiss = { showLogoutDialog = false }
+        )
+    }
 }
 
 @Composable
-private fun ListingItemCard(
+private fun ListingGridCard(
     item: ListingItem,
     onClick: () -> Unit,
     onWishlistClick: () -> Unit
 ) {
-    ElevatedCard(
+    val isSold = item.status.equals("SOLD", ignoreCase = true)
+    val isNew = item.itemCondition.equals("NEW", ignoreCase = true)
+
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp)
+        shape = RoundedCornerShape(16.dp),
+        color = SurfaceWhite,
+        shadowElevation = 3.dp,
+        border = BorderStroke(1.dp, CardBorder)
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            // Visual Header Kategori
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(92.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFFEAF2FA))
+                    .padding(8.dp)
+            ) {
+                Surface(
+                    color = if (isSold) StatusNeutralText else if (isNew) ClassicBlue500 else SecondarySlate,
+                    shape = RoundedCornerShape(6.dp),
+                    modifier = Modifier.align(Alignment.TopStart)
+                ) {
+                    Text(
+                        text = if (isSold) "SOLD" else item.itemCondition.uppercase(),
+                        color = Color.White,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                }
+
+                Icon(
+                    imageVector = Icons.Rounded.FavoriteBorder,
+                    contentDescription = "Simpan Wishlist",
+                    tint = SlateText,
+                    modifier = Modifier
+                        .size(18.dp)
+                        .align(Alignment.TopEnd)
+                        .clickable(onClick = onWishlistClick)
+                )
+
+                Icon(
+                    imageVector = categoryIcon(item.category),
+                    contentDescription = item.formattedCategory(),
+                    tint = ClassicBlue500.copy(alpha = 0.85f),
+                    modifier = Modifier
+                        .size(38.dp)
+                        .align(Alignment.Center)
+                )
+            }
+
+            Text(
+                text = "${item.brandName ?: "Merek #${item.brandId}"} • ${item.driverType}",
+                color = ClassicBlue500,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Text(
+                text = item.itemName,
+                color = InkDark,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                minLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                lineHeight = 17.sp
+            )
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = item.brandName ?: "Merek #${item.brandId}",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold
+                    text = item.formattedPrice(),
+                    color = ClassicBlue500,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    ListingStatusBadge(status = item.status)
-                    IconButton(
-                        onClick = onWishlistClick,
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.BookmarkBorder,
-                            contentDescription = "Simpan ke Wishlist",
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                Spacer(modifier = Modifier.width(4.dp))
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = if (isSold) StatusNeutralBg else Color.Transparent,
+                    border = if (isSold) null else BorderStroke(1.dp, ClassicBlue500)
+                ) {
+                    Text(
+                        text = if (isSold) "SOLD" else "NEGO",
+                        color = if (isSold) StatusNeutralText else ClassicBlue500,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp)
+                    )
                 }
-            }
-
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = item.itemName,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = item.formattedPrice(),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.ExtraBold
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-            // Badge spesifikasi teknis audio
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                SpecTag(item.formattedCategory())
-                SpecTag(item.driverType)
-                SpecTag(item.connectorType)
-                SpecTag(item.soundSignature)
-                SpecTag(item.formattedCondition())
-            }
-
-            if (!item.sellerName.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Penjual: ${item.sellerName}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
     }
@@ -315,10 +629,10 @@ private fun ListingItemCard(
 @Composable
 fun ListingStatusBadge(status: String) {
     val (bgColor, textColor) = when (status.uppercase()) {
-        "AVAILABLE" -> Color(0xFFD1FAE5) to Color(0xFF065F46) // Emerald
-        "RESERVED" -> Color(0xFFFEF3C7) to Color(0xFF92400E)  // Amber
-        "SOLD" -> Color(0xFFFEE2E2) to Color(0xFF991B1B)      // Muted Red
-        else -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+        "AVAILABLE" -> StatusAvailableBg to StatusAvailableText
+        "RESERVED" -> StatusPendingBg to StatusPendingText
+        "SOLD" -> StatusNeutralBg to StatusNeutralText
+        else -> StatusNeutralBg to StatusNeutralText
     }
     Surface(
         color = bgColor,
@@ -329,22 +643,7 @@ fun ListingStatusBadge(status: String) {
             color = textColor,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-        )
-    }
-}
-
-@Composable
-private fun SpecTag(text: String) {
-    Surface(
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        shape = RoundedCornerShape(6.dp)
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
         )
     }
 }
@@ -359,144 +658,202 @@ private fun MultiFilterBottomSheet(
     onApply: (
         category: String?,
         brandId: Int?,
-        driverType: String?,
-        connectorType: String?,
-        soundSignature: String?,
-        itemCondition: String?
+        driver: String?,
+        connector: String?,
+        signature: String?,
+        condition: String?
     ) -> Unit
 ) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
     var selectedCategory by remember { mutableStateOf(currentFilter.category) }
     var selectedBrandId by remember { mutableStateOf(currentFilter.brandId) }
-    var driverInput by remember { mutableStateOf(currentFilter.driverType ?: "") }
-    var connectorInput by remember { mutableStateOf(currentFilter.connectorType ?: "") }
-    var signatureInput by remember { mutableStateOf(currentFilter.soundSignature ?: "") }
+    var selectedDriver by remember { mutableStateOf(currentFilter.driverType) }
+    var selectedConnector by remember { mutableStateOf(currentFilter.connectorType) }
+    var selectedSignature by remember { mutableStateOf(currentFilter.soundSignature) }
     var selectedCondition by remember { mutableStateOf(currentFilter.itemCondition) }
-    var brandMenuExpanded by remember { mutableStateOf(false) }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = SurfaceWhite,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = "Filter Spesifikasi Audio",
+                text = "Multi-Filter Spesifikasi Audio",
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                color = InkDark
             )
 
-            // Dropdown Merek Audio
-            val selectedBrandName = brands.find { it.idBrand == selectedBrandId }?.brandName ?: "Semua Merek"
-            ExposedDropdownMenuBox(
-                expanded = brandMenuExpanded,
-                onExpandedChange = { brandMenuExpanded = !brandMenuExpanded }
-            ) {
-                OutlinedTextField(
-                    value = selectedBrandName,
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Merek Audio") },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = brandMenuExpanded) },
-                    modifier = Modifier
-                        .menuAnchor()
-                        .fillMaxWidth()
+            // 1. Kategori
+            FilterChipSection(
+                label = "Kategori",
+                options = ListingConstants.CATEGORIES.map {
+                    it to when (it) {
+                        "DAC_AMP" -> "DAC/Amp"
+                        "CABLE" -> "Kabel"
+                        "ACCESSORY" -> "Aksesori"
+                        else -> it
+                    }
+                },
+                selectedValue = selectedCategory,
+                onSelect = { selectedCategory = it }
+            )
+
+            // 2. Merek Audio
+            if (brands.isNotEmpty()) {
+                Text(
+                    text = "Merek Audio",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = SlateText
                 )
-                ExposedDropdownMenu(
-                    expanded = brandMenuExpanded,
-                    onDismissRequest = { brandMenuExpanded = false }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    DropdownMenuItem(
-                        text = { Text("Semua Merek") },
-                        onClick = {
-                            selectedBrandId = null
-                            brandMenuExpanded = false
-                        }
+                    FilterChip(
+                        selected = selectedBrandId == null,
+                        onClick = { selectedBrandId = null },
+                        label = { Text("Semua") }
                     )
                     brands.forEach { brand ->
-                        DropdownMenuItem(
-                            text = { Text(brand.brandName) },
+                        FilterChip(
+                            selected = selectedBrandId == brand.idBrand,
                             onClick = {
-                                selectedBrandId = brand.idBrand
-                                brandMenuExpanded = false
-                            }
+                                selectedBrandId = if (selectedBrandId == brand.idBrand) null else brand.idBrand
+                            },
+                            label = { Text(brand.brandName) }
                         )
                     }
                 }
             }
 
-            // Kondisi Barang
-            Text("Kondisi Barang", style = MaterialTheme.typography.labelLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = selectedCondition == null,
-                    onClick = { selectedCondition = null },
-                    label = { Text("Semua") }
-                )
-                ListingConstants.CONDITIONS.forEach { cond ->
-                    FilterChip(
-                        selected = selectedCondition == cond,
-                        onClick = { selectedCondition = if (selectedCondition == cond) null else cond },
-                        label = { Text(if (cond == "NEW") "Baru (NEW)" else "Bekas (USED)") }
-                    )
-                }
-            }
-
-            // Jenis Driver
-            OutlinedTextField(
-                value = driverInput,
-                onValueChange = { driverInput = it },
-                label = { Text("Jenis Driver (misal: 1DD, Hybrid, Planar)") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
+            // 3. Jenis Driver
+            FilterChipSection(
+                label = "Jenis Driver",
+                options = ListingConstants.DRIVER_SUGGESTIONS.map { it to it },
+                selectedValue = selectedDriver,
+                onSelect = { selectedDriver = it }
             )
 
-            // Tipe Konektor
-            OutlinedTextField(
-                value = connectorInput,
-                onValueChange = { connectorInput = it },
-                label = { Text("Tipe Konektor (misal: 2-Pin 0.78mm, 4.4mm)") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
+            // 4. Tipe Konektor
+            FilterChipSection(
+                label = "Tipe Konektor",
+                options = ListingConstants.CONNECTOR_SUGGESTIONS.map { it to it },
+                selectedValue = selectedConnector,
+                onSelect = { selectedConnector = it }
             )
 
-            // Sound Signature
-            OutlinedTextField(
-                value = signatureInput,
-                onValueChange = { signatureInput = it },
-                label = { Text("Sound Signature (misal: Harman, Warm, Neutral)") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
+            // 5. Sound Signature
+            FilterChipSection(
+                label = "Sound Signature",
+                options = ListingConstants.SIGNATURE_SUGGESTIONS.map { it to it },
+                selectedValue = selectedSignature,
+                onSelect = { selectedSignature = it }
             )
+
+            // 6. Kondisi Barang (terpisah — Semua, Baru NEW, Bekas USED sesuai 13B & SRS)
+            FilterChipSection(
+                label = "Kondisi Barang",
+                options = listOf("NEW" to "Baru (NEW)", "USED" to "Bekas (USED)"),
+                selectedValue = selectedCondition,
+                onSelect = { selectedCondition = it }
+            )
+
+            Spacer(modifier = Modifier.height(6.dp))
 
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp, bottom = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 OutlinedButton(
                     onClick = onReset,
-                    modifier = Modifier.weight(1f)
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, OutlineSoft),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
                 ) {
-                    Text("Reset")
+                    Text("Reset", color = SlateText, fontWeight = FontWeight.Medium)
                 }
                 Button(
                     onClick = {
                         onApply(
                             selectedCategory,
                             selectedBrandId,
-                            driverInput.trim().takeIf { it.isNotEmpty() },
-                            connectorInput.trim().takeIf { it.isNotEmpty() },
-                            signatureInput.trim().takeIf { it.isNotEmpty() },
+                            selectedDriver,
+                            selectedConnector,
+                            selectedSignature,
                             selectedCondition
                         )
                     },
-                    modifier = Modifier.weight(1f)
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = ClassicBlue500),
+                    modifier = Modifier
+                        .weight(1.4f)
+                        .height(48.dp)
                 ) {
-                    Text("Terapkan Filter")
+                    Text("Terapkan Filter", fontWeight = FontWeight.Bold)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilterChipSection(
+    label: String,
+    options: List<Pair<String, String>>,
+    selectedValue: String?,
+    onSelect: (String?) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = SlateText
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FilterChip(
+                selected = selectedValue == null,
+                onClick = { onSelect(null) },
+                label = { Text("Semua") },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = ClassicBlue100,
+                    selectedLabelColor = ClassicBlue500,
+                    containerColor = ClassicBlue50
+                )
+            )
+            options.forEach { (value, display) ->
+                val selected = selectedValue == value
+                FilterChip(
+                    selected = selected,
+                    onClick = { onSelect(if (selected) null else value) },
+                    label = { Text(display) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = ClassicBlue500,
+                        selectedLabelColor = Color.White,
+                        containerColor = ClassicBlue50
+                    )
+                )
             }
         }
     }
