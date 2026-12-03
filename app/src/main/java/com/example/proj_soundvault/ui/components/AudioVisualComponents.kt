@@ -19,7 +19,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.proj_soundvault.ui.theme.ClassicBlue400
@@ -173,4 +177,52 @@ fun ModernConfirmDialog(
             }
         }
     )
+}
+
+/**
+ * VisualTransformation pemisah ribuan otomatis format Rupiah (contoh: "3750000" -> "3.750.000").
+ * State mentah tetap digit murni sehingga aman dikirim sebagai DECIMAL(12, 2) sesuai SRS REQ-23.
+ */
+class RupiahThousandVisualTransformation : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val raw = text.text
+        if (raw.isEmpty()) {
+            return TransformedText(text, OffsetMapping.Identity)
+        }
+
+        val formatted = buildString {
+            val len = raw.length
+            for (i in raw.indices) {
+                append(raw[i])
+                val remaining = len - 1 - i
+                if (remaining > 0 && remaining % 3 == 0) {
+                    append('.')
+                }
+            }
+        }
+
+        val origToTrans = IntArray(raw.length + 1)
+        val transToOrig = IntArray(formatted.length + 1)
+        var origIdx = 0
+        for (transIdx in formatted.indices) {
+            transToOrig[transIdx] = origIdx
+            if (formatted[transIdx] != '.') {
+                origToTrans[origIdx] = transIdx
+                origIdx++
+            }
+        }
+        origToTrans[raw.length] = formatted.length
+        transToOrig[formatted.length] = raw.length
+
+        val offsetMapping = object : OffsetMapping {
+            override fun originalToTransformed(offset: Int): Int {
+                return origToTrans[offset.coerceIn(0, raw.length)]
+            }
+
+            override fun transformedToOriginal(offset: Int): Int {
+                return transToOrig[offset.coerceIn(0, formatted.length)]
+            }
+        }
+        return TransformedText(AnnotatedString(formatted), offsetMapping)
+    }
 }

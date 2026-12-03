@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.proj_soundvault.data.model.ListingItem
 import com.example.proj_soundvault.data.model.OfferConstants
+import com.example.proj_soundvault.ui.components.RupiahThousandVisualTransformation
 import com.example.proj_soundvault.ui.components.categoryIcon
 import com.example.proj_soundvault.ui.theme.CardBorder
 import com.example.proj_soundvault.ui.theme.ClassicBlue100
@@ -165,14 +166,16 @@ fun OfferBottomSheet(
             }
 
             if (selectedType == OfferConstants.TYPE_NEGO) {
+                val rupiahVisualTransformation = remember { RupiahThousandVisualTransformation() }
                 OutlinedTextField(
                     value = negoPriceInput,
                     onValueChange = { input ->
-                        negoPriceInput = input.filter { it.isDigit() }
+                        val digits = input.filter { it.isDigit() }.trimStart('0').take(10)
+                        negoPriceInput = digits
                         localError = null
                     },
                     label = { Text("NOMINAL HARGA TAWARAN") },
-                    placeholder = { Text("Contoh: 250000") },
+                    placeholder = { Text("Contoh: 250.000") },
                     prefix = {
                         Text(
                             text = "Rp ",
@@ -186,6 +189,7 @@ fun OfferBottomSheet(
                         fontWeight = FontWeight.Bold,
                         color = InkDark
                     ),
+                    visualTransformation = rupiahVisualTransformation,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     isError = localError != null,

@@ -22,6 +22,7 @@ import com.example.proj_soundvault.data.model.AudioBrand
 import com.example.proj_soundvault.data.model.ListingConstants
 import com.example.proj_soundvault.ui.components.ClassicBlueHeroHeader
 import com.example.proj_soundvault.ui.components.HeroCircleIconButton
+import com.example.proj_soundvault.ui.components.RupiahThousandVisualTransformation
 import com.example.proj_soundvault.ui.theme.CardBorder
 import com.example.proj_soundvault.ui.theme.ClassicBlue100
 import com.example.proj_soundvault.ui.theme.ClassicBlue500
@@ -288,12 +289,16 @@ fun CreateEditListingScreen(
                             singleLine = true
                         )
 
+                        val rupiahVisualTransformation = remember { RupiahThousandVisualTransformation() }
                         OutlinedTextField(
                             value = priceText,
-                            onValueChange = { input -> priceText = input.filter { it.isDigit() } },
+                            onValueChange = { input ->
+                                priceText = input.filter { it.isDigit() }.trimStart('0').take(10)
+                            },
                             label = { Text("Harga (IDR) *") },
-                            placeholder = { Text("Contoh: 290000") },
+                            placeholder = { Text("Contoh: 290.000") },
                             prefix = { Text("Rp ", fontWeight = FontWeight.Bold, color = ClassicBlue500) },
+                            visualTransformation = rupiahVisualTransformation,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth(),
