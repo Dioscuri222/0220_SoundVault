@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -91,9 +92,10 @@ fun FloatingNotchBottomBar(
     }
 
     val density = LocalDensity.current
-    val orbSize = 46.dp
+    val orbSize = 44.dp
     val barHeight = 64.dp
     val barTopOffset = 22.dp
+    val innerHorizontalPadding = 12.dp
     val totalHeight = barHeight + barTopOffset
 
     BoxWithConstraints(
@@ -104,18 +106,20 @@ fun FloatingNotchBottomBar(
             .height(totalHeight)
     ) {
         val totalWidthPx = with(density) { maxWidth.toPx() }
+        val innerPadPx = with(density) { innerHorizontalPadding.toPx() }
         val barTopPx = with(density) { barTopOffset.toPx() }
         val barHeightPx = with(density) { barHeight.toPx() }
-        val cornerRadiusPx = with(density) { 26.dp.toPx() }
-        val notchHalfWidthPx = with(density) { 36.dp.toPx() }
-        val notchDepthPx = with(density) { 28.dp.toPx() }
+        val cornerRadiusPx = with(density) { 22.dp.toPx() }
+        val notchHalfWidthPx = with(density) { 30.dp.toPx() }
+        val notchDepthPx = with(density) { 27.dp.toPx() }
         val orbSizePx = with(density) { orbSize.toPx() }
-        val hopOffsetPx = with(density) { (hopProgress.value * 11f).dp.toPx() }
+        val hopOffsetPx = with(density) { (hopProgress.value * 10f).dp.toPx() }
 
-        val slotWidthPx = totalWidthPx / tabs.size
-        val notchCenterX = slotWidthPx * animatedIndex + slotWidthPx / 2f
+        val usableWidthPx = (totalWidthPx - innerPadPx * 2f).coerceAtLeast(1f)
+        val slotWidthPx = usableWidthPx / tabs.size
+        val notchCenterX = innerPadPx + slotWidthPx * animatedIndex + slotWidthPx / 2f
 
-        // 1. Notched Pill Bar digambar langsung via Canvas + cubicTo
+        // 1. Notched Pill Bar digambar langsung via Canvas + cubicTo (simetris di semua tab)
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
@@ -126,26 +130,31 @@ fun FloatingNotchBottomBar(
             val width = size.width
             val r = cornerRadiusPx
 
-            val leftEdge = (notchCenterX - notchHalfWidthPx).coerceAtLeast(r)
-            val rightEdge = (notchCenterX + notchHalfWidthPx).coerceAtMost(width - r)
+            val maxSafeHalfWidth = minOf(
+                notchHalfWidthPx,
+                (notchCenterX - r).coerceAtLeast(12f),
+                ((width - r) - notchCenterX).coerceAtLeast(12f)
+            )
+            val leftEdge = notchCenterX - maxSafeHalfWidth
+            val rightEdge = notchCenterX + maxSafeHalfWidth
 
             val path = Path().apply {
                 moveTo(r, top)
                 lineTo(leftEdge, top)
 
-                // Kurva lekukan (curved notch)
+                // Kurva lekukan simetris (curved notch)
                 cubicTo(
-                    x1 = leftEdge + notchHalfWidthPx * 0.42f,
+                    x1 = leftEdge + maxSafeHalfWidth * 0.42f,
                     y1 = top,
-                    x2 = notchCenterX - notchHalfWidthPx * 0.52f,
+                    x2 = notchCenterX - maxSafeHalfWidth * 0.54f,
                     y2 = top + notchDepthPx,
                     x3 = notchCenterX,
                     y3 = top + notchDepthPx
                 )
                 cubicTo(
-                    x1 = notchCenterX + notchHalfWidthPx * 0.52f,
+                    x1 = notchCenterX + maxSafeHalfWidth * 0.54f,
                     y1 = top + notchDepthPx,
-                    x2 = rightEdge - notchHalfWidthPx * 0.42f,
+                    x2 = rightEdge - maxSafeHalfWidth * 0.42f,
                     y2 = top,
                     x3 = rightEdge,
                     y3 = top
@@ -220,7 +229,7 @@ fun FloatingNotchBottomBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = barTopOffset)
+                .padding(top = barTopOffset, start = innerHorizontalPadding, end = innerHorizontalPadding)
                 .height(barHeight),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -243,8 +252,11 @@ fun FloatingNotchBottomBar(
                             color = ClassicBlue100,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
                                 .padding(bottom = 8.dp)
                         )
                     } else {

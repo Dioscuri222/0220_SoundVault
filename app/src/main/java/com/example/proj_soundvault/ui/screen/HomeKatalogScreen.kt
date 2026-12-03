@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -93,6 +94,10 @@ fun HomeCatalogScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var showFilterSheet by remember { mutableStateOf(false) }
     var showLogoutDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        listingViewModel.loadListings()
+    }
 
     LaunchedEffect(errorMessage, successMessage) {
         errorMessage?.let {
@@ -268,15 +273,16 @@ fun HomeCatalogScreen(
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         categoryItems.forEach { (catKey, label) ->
                             val isSelected = filterState.category == catKey
                             Column(
                                 modifier = Modifier
+                                    .weight(1f)
                                     .clip(RoundedCornerShape(10.dp))
                                     .clickable { listingViewModel.onCategorySelected(catKey) }
-                                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                                    .padding(vertical = 2.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
@@ -290,7 +296,9 @@ fun HomeCatalogScreen(
                                     text = label,
                                     color = if (isSelected) Color.White else ClassicBlue200.copy(alpha = 0.75f),
                                     fontSize = 10.sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1
                                 )
                                 Box(
                                     modifier = Modifier
@@ -305,12 +313,18 @@ fun HomeCatalogScreen(
                 }
 
                 // 2. Main Catalog Grid Area
-                Box(modifier = Modifier.weight(1f)) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                ) {
                     when {
                         isLoading && listings.isEmpty() -> {
                             CircularProgressIndicator(
                                 color = ClassicBlue500,
-                                modifier = Modifier.align(Alignment.Center)
+                                modifier = Modifier
+                                    .align(Alignment.Center)
+                                    .padding(bottom = 84.dp)
                             )
                         }
 
@@ -318,7 +332,8 @@ fun HomeCatalogScreen(
                             Column(
                                 modifier = Modifier
                                     .align(Alignment.Center)
-                                    .padding(24.dp),
+                                    .fillMaxWidth()
+                                    .padding(start = 24.dp, end = 24.dp, bottom = 96.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
@@ -326,12 +341,14 @@ fun HomeCatalogScreen(
                                     text = "Belum ada listing yang sesuai",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = InkDark
+                                    color = InkDark,
+                                    textAlign = TextAlign.Center
                                 )
                                 Text(
                                     text = "Coba ubah kata kunci atau reset filter spesifikasi Anda.",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = SlateText
+                                    color = SlateText,
+                                    textAlign = TextAlign.Center
                                 )
                                 if (filterState.hasActiveFilters() || filterState.search.isNotBlank()) {
                                     Button(

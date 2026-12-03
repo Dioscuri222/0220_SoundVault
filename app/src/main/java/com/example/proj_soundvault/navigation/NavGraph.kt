@@ -68,6 +68,8 @@ fun SoundVaultNavGraph(
     // Arahkan otomatis saat status login / logout / refresh gagal berubah
     LaunchedEffect(session.isLoggedIn) {
         if (session.isLoggedIn) {
+            listingViewModel.loadListings()
+            brandViewModel.loadBrands()
             navController.navigate(SoundVaultTab.CATALOG.route) {
                 popUpTo(0) { inclusive = true }
             }

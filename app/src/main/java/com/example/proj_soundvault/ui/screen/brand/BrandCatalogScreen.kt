@@ -192,7 +192,11 @@ fun BrandCatalogScreen(
             }
 
             // Daftar Merek Audio
-            Box(modifier = Modifier.weight(1f)) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) {
                 when {
                     uiState.isLoading && uiState.brands.isEmpty() -> {
                         CircularProgressIndicator(

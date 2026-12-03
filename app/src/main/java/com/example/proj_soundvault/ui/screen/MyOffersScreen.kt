@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -280,12 +281,18 @@ fun MyOffersScreen(
                 }
 
                 // 3. Offers List
-                Box(modifier = Modifier.weight(1f)) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                ) {
                     when {
                         uiState.isLoading && uiState.offers.isEmpty() -> {
                             CircularProgressIndicator(
                                 color = ClassicBlue500,
-                                modifier = Modifier.align(Alignment.Center)
+                                modifier = Modifier
+                                    .align(Alignment.Center)
+                                    .padding(bottom = 84.dp)
                             )
                         }
 
@@ -293,7 +300,8 @@ fun MyOffersScreen(
                             Column(
                                 modifier = Modifier
                                     .align(Alignment.Center)
-                                    .padding(24.dp),
+                                    .fillMaxWidth()
+                                    .padding(start = 24.dp, end = 24.dp, bottom = 96.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
@@ -301,12 +309,14 @@ fun MyOffersScreen(
                                     text = if (isOutgoing) "Belum ada penawaran keluar." else "Belum ada penawaran masuk.",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = InkDark
+                                    color = InkDark,
+                                    textAlign = TextAlign.Center
                                 )
                                 Text(
                                     text = "Ubah filter status atau ajukan penawaran dari halaman detail produk.",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = SlateText
+                                    color = SlateText,
+                                    textAlign = TextAlign.Center
                                 )
                             }
                         }
