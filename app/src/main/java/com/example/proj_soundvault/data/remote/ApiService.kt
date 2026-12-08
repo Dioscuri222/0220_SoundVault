@@ -100,4 +100,26 @@ interface ApiService {
     suspend fun completeOffer(
         @Path("id") id: Int
     ): Response<ApiResponse<TransactionOffer>>
+
+    // ==================== WISHLISTS (SRS 3.6) ====================
+    @GET("wishlists")
+    suspend fun getWishlists(
+        @Query("search") search: String? = null
+    ): Response<ApiResponse<List<WishlistItem>>>
+
+    @POST("wishlists")
+    suspend fun addWishlist(
+        @Body request: CreateWishlistRequest
+    ): Response<ApiResponse<WishlistItem>>
+
+    @PATCH("wishlists/{id}")
+    suspend fun updateWishlistNotes(
+        @Path("id") id: Int,
+        @Body request: UpdateWishlistNotesRequest
+    ): Response<ApiResponse<WishlistItem>>
+
+    @DELETE("wishlists/{id}")
+    suspend fun deleteWishlist(
+        @Path("id") id: Int
+    ): Response<ApiResponse<Any?>>
 }
