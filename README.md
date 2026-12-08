@@ -28,6 +28,10 @@ Riwayat revisi dokumen **System Requirement Specification (SRS)** proyek SoundVa
 
 ## Progress Mingguan (Weekly Progress)
 
+### Minggu 13 (8 Desember 2026)
+- **Lapisan Data & ViewModel Modul Wishlist** ( `63f4a2d` ): Menambahkan model `WishlistItem` beserta DTO, 4 endpoint `/api/wishlists` di `ApiService`, `WishlistRepository`, dan `WishlistViewModel` (daftar, pencarian debounce 300 ms, toggle simpan/hapus, dan ubah catatan).
+- **Antarmuka Wishlist & Integrasi Tombol Simpan** ( `e87192c` ): Mengganti placeholder dengan `WishlistScreen` (daftar, pencarian, edit catatan, hapus), menghubungkan tombol hati di `HomeCatalogScreen` dan `ItemDetailScreen`, serta mendaftarkan `WishlistViewModel` di `NavGraph`.
+
 ### Minggu 12 (1–3 Desember 2026)
 - **Pemisahan Repositori Backend API** ( `1e5a943` ): Memindahkan folder `soundvault-api` ke repositori terpisah [0220_API_SoundVault](https://github.com/Dioscuri222/0220_API_SoundVault) melalui commit bersih tanpa mengubah riwayat commit Android sebelumnya.
 - **Lapisan Data & ViewModel Modul Penawaran (`TransactionOffer`)** ( `18dc5e8` ): Menambahkan model respons JOIN `TransactionOffer` beserta DTO `NEGO` & `DIRECT_BUY`, 5 endpoint `/api/offers` pada `ApiService`, `OfferRepository` dengan parsing error JSON server, serta `OfferViewModel` (`StateFlow` tab `outgoing`/`incoming`, debounce pencarian 300 ms, filter status, dan aksi penawaran).
