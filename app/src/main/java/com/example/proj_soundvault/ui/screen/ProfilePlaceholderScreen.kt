@@ -12,7 +12,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.LocalOffer
 import androidx.compose.material3.*
@@ -23,7 +22,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.proj_soundvault.ui.components.ClassicBlueHeroHeader
@@ -39,89 +37,6 @@ import com.example.proj_soundvault.ui.theme.IceBackground
 import com.example.proj_soundvault.ui.theme.InkDark
 import com.example.proj_soundvault.ui.theme.SlateText
 import com.example.proj_soundvault.ui.theme.SurfaceWhite
-
-@Composable
-fun WishlistPlaceholderScreen(
-    onTabSelected: (SoundVaultTab) -> Unit
-) {
-    Scaffold(containerColor = IceBackground) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(bottom = innerPadding.calculateBottomPadding())
-        ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                ClassicBlueHeroHeader(bottomCornerRadius = 24.dp) {
-                    Text(
-                        text = "Wishlist Saya",
-                        color = Color.White,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Simpan gear audio incaran Anda",
-                        color = ClassicBlue200,
-                        fontSize = 12.sp
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .padding(24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Surface(
-                        color = SurfaceWhite,
-                        shape = RoundedCornerShape(20.dp),
-                        border = BorderStroke(1.dp, CardBorder),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(56.dp)
-                                    .clip(CircleShape)
-                                    .background(ClassicBlue100),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.FavoriteBorder,
-                                    contentDescription = null,
-                                    tint = ClassicBlue500,
-                                    modifier = Modifier.size(28.dp)
-                                )
-                            }
-                            Text(
-                                text = "Wishlist — Week 13",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = InkDark
-                            )
-                            Text(
-                                text = "Fitur penyimpanan dan pencarian Wishlist (SRS 3.6) akan terhubung penuh ke API pada Week 13.",
-                                fontSize = 13.sp,
-                                color = SlateText,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
-                }
-            }
-
-            FloatingNotchBottomBar(
-                selectedTab = SoundVaultTab.WISHLIST,
-                onTabSelected = onTabSelected,
-                modifier = Modifier.align(Alignment.BottomCenter)
-            )
-        }
-    }
-}
 
 @Composable
 fun ProfileScreen(

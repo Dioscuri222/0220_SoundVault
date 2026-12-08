@@ -11,6 +11,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -45,6 +47,8 @@ fun ItemDetailScreen(
     currentUserRole: String,
     listingViewModel: ListingViewModel,
     offerViewModel: OfferViewModel? = null,
+    isWishlisted: Boolean = false,
+    onToggleWishlist: () -> Unit = {},
     onNavigateBack: () -> Unit,
     onEditClick: (Int) -> Unit,
     onNavigateToMyOffers: () -> Unit = {}
@@ -204,8 +208,14 @@ fun ItemDetailScreen(
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold
                                 )
-                                if (isOwnerOrAdmin) {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    HeroCircleIconButton(
+                                        icon = if (isWishlisted) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                        contentDescription = if (isWishlisted) "Hapus dari Wishlist" else "Simpan ke Wishlist",
+                                        onClick = onToggleWishlist,
+                                        iconTint = if (isWishlisted) Color(0xFFFCA5A5) else Color.White
+                                    )
+                                    if (isOwnerOrAdmin) {
                                         HeroCircleIconButton(
                                             icon = Icons.Rounded.Edit,
                                             contentDescription = "Edit Listing",
@@ -220,8 +230,6 @@ fun ItemDetailScreen(
                                             enabled = !isSubmitting
                                         )
                                     }
-                                } else {
-                                    Spacer(modifier = Modifier.size(38.dp))
                                 }
                             }
 
