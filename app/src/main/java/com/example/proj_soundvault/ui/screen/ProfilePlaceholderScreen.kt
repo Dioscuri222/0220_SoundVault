@@ -12,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.LocalOffer
 import androidx.compose.material3.*
@@ -45,6 +46,7 @@ fun ProfileScreen(
     userRole: String,
     onOpenBrands: () -> Unit,
     onOpenOffers: () -> Unit,
+    onOpenReceipts: () -> Unit = {},
     onLogout: () -> Unit,
     onTabSelected: (SoundVaultTab) -> Unit
 ) {
@@ -137,6 +139,13 @@ fun ProfileScreen(
                                 title = "Riwayat Penawaran & Transaksi",
                                 subtitle = "Pantau penawaran keluar dan masuk",
                                 onClick = onOpenOffers
+                            )
+                            HorizontalDivider(color = CardBorder)
+                            ProfileMenuRow(
+                                icon = Icons.AutoMirrored.Rounded.ReceiptLong,
+                                title = "Riwayat Kwitansi Lokal",
+                                subtitle = "Lihat & kelola berkas kwitansi PDF",
+                                onClick = onOpenReceipts
                             )
                         }
                     }

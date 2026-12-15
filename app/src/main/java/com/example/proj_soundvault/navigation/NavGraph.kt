@@ -23,6 +23,7 @@ import com.example.proj_soundvault.ui.screen.HomeCatalogScreen
 import com.example.proj_soundvault.ui.screen.ItemDetailScreen
 import com.example.proj_soundvault.ui.screen.MyOffersScreen
 import com.example.proj_soundvault.ui.screen.ProfileScreen
+import com.example.proj_soundvault.ui.screen.ReceiptHistoryScreen
 import com.example.proj_soundvault.ui.screen.WishlistScreen
 import com.example.proj_soundvault.ui.screen.auth.LoginScreen
 import com.example.proj_soundvault.ui.screen.auth.RegisterScreen
@@ -143,6 +144,7 @@ fun SoundVaultNavGraph(
                 offerViewModel = offerViewModel,
                 onNavigateBack = { navigateToTab(SoundVaultTab.CATALOG) },
                 onOfferAccepted = { listingViewModel.loadListings() },
+                onOpenReceipts = { navController.navigate(Screen.ReceiptHistory.route) },
                 onTabSelected = navigateToTab
             )
         }
@@ -162,8 +164,15 @@ fun SoundVaultNavGraph(
                 userRole = if (session.isAdmin) "ADMIN" else "USER",
                 onOpenBrands = { navController.navigate(Screen.BrandCatalog.route) },
                 onOpenOffers = { navigateToTab(SoundVaultTab.OFFERS) },
+                onOpenReceipts = { navController.navigate(Screen.ReceiptHistory.route) },
                 onLogout = { authViewModel.logout() },
                 onTabSelected = navigateToTab
+            )
+        }
+
+        composable(Screen.ReceiptHistory.route) {
+            ReceiptHistoryScreen(
+                onNavigateBack = { navController.popBackStack() }
             )
         }
 

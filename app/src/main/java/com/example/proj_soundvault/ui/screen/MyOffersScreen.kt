@@ -25,12 +25,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.proj_soundvault.data.local.ReceiptFileManager
 import com.example.proj_soundvault.data.model.OfferConstants
 import com.example.proj_soundvault.data.model.TransactionOffer
 import com.example.proj_soundvault.ui.components.ClassicBlueHeroHeader
@@ -66,17 +68,22 @@ import com.example.proj_soundvault.ui.theme.StatusRejectedBg
 import com.example.proj_soundvault.ui.theme.StatusRejectedText
 import com.example.proj_soundvault.ui.theme.SurfaceWhite
 import com.example.proj_soundvault.ui.viewmodel.OfferViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun MyOffersScreen(
     offerViewModel: OfferViewModel,
     onNavigateBack: () -> Unit,
     onOfferAccepted: () -> Unit = {},
+    onOpenReceipts: () -> Unit = {},
     onTabSelected: (SoundVaultTab) -> Unit = { tab ->
         if (tab == SoundVaultTab.CATALOG) onNavigateBack()
     }
 ) {
+    val context = LocalContext.current
+    val receiptManager = remember(context) { ReceiptFileManager(context) }
     val uiState by offerViewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -129,11 +136,18 @@ fun MyOffersScreen(
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold
                         )
-                        HeroCircleIconButton(
-                            icon = Icons.Rounded.Refresh,
-                            contentDescription = "Muat Ulang",
-                            onClick = { offerViewModel.loadOffers() }
-                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            HeroCircleIconButton(
+                                icon = Icons.AutoMirrored.Rounded.ReceiptLong,
+                                contentDescription = "Riwayat Kwitansi",
+                                onClick = onOpenReceipts
+                            )
+                            HeroCircleIconButton(
+                                icon = Icons.Rounded.Refresh,
+                                contentDescription = "Muat Ulang",
+                                onClick = { offerViewModel.loadOffers() }
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -345,9 +359,25 @@ fun MyOffersScreen(
                                         },
                                         onPrintReceiptClick = {
                                             coroutineScope.launch {
-                                                snackbarHostState.showSnackbar(
-                                                    "Fitur cetak kwitansi PDF untuk transaksi #${offer.idOffer} akan diaktifkan pada Week 14."
-                                                )
+                                                val result = withContext(Dispatchers.IO) {
+                                                    receiptManager.exportReceipt(offer)
+                                                }
+                                                result.onSuccess { exported ->
+                                                    if (offer.status.equals(OfferConstants.STATUS_ACCEPTED, ignoreCase = true)) {
+                                                        offerViewModel.completeOffer(offer.idOffer)
+                                                    }
+                                                    val action = snackbarHostState.showSnackbar(
+                                                        message = "Kwitansi tersimpan: ${exported.fileName}",
+                                                        actionLabel = "Lihat"
+                                                    )
+                                                    if (action == SnackbarResult.ActionPerformed) {
+                                                        onOpenReceipts()
+                                                    }
+                                                }.onFailure { err ->
+                                                    snackbarHostState.showSnackbar(
+                                                        err.message ?: "Gagal menyimpan kwitansi PDF"
+                                                    )
+                                                }
                                             }
                                         }
                                     )
