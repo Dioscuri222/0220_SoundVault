@@ -68,6 +68,7 @@ fun ItemDetailScreen(
 
     LaunchedEffect(itemId) {
         listingViewModel.loadListingDetail(itemId)
+        offerViewModel?.loadPendingOutgoingItemIds()
     }
 
     LaunchedEffect(errorMessage, successMessage) {
@@ -105,6 +106,8 @@ fun ItemDetailScreen(
             item!!.status.equals("AVAILABLE", ignoreCase = true) &&
             item!!.sellerId != currentUserId &&
             !isAdmin
+    val hasPendingOffer = item != null &&
+            offerUiState?.pendingOutgoingItemIds?.contains(item!!.idItem) == true
 
     Scaffold(
         containerColor = IceBackground,
@@ -116,41 +119,76 @@ fun ItemDetailScreen(
                     shadowElevation = 10.dp,
                     border = BorderStroke(1.dp, CardBorder)
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = {
-                                initialOfferType = OfferConstants.TYPE_NEGO
-                                showOfferSheet = true
-                            },
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.5.dp, ClassicBlue500),
+                    if (hasPendingOffer) {
+                        Row(
                             modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Tawar Harga", color = ClassicBlue500, fontWeight = FontWeight.Bold)
+                            OutlinedButton(
+                                onClick = {},
+                                enabled = false,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .weight(1.3f)
+                                    .height(48.dp)
+                            ) {
+                                Text("Menunggu Konfirmasi", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                            }
+                            Button(
+                                onClick = onNavigateToMyOffers,
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = ClassicBlue500,
+                                    contentColor = Color.White
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                            ) {
+                                Text("Lihat Tawaran", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            }
                         }
-                        Button(
-                            onClick = {
-                                initialOfferType = OfferConstants.TYPE_DIRECT_BUY
-                                showOfferSheet = true
-                            },
-                            shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = ClassicBlue500,
-                                contentColor = Color.White
-                            ),
+                    } else {
+                        Row(
                             modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text("Beli Langsung", fontWeight = FontWeight.Bold)
+                            OutlinedButton(
+                                onClick = {
+                                    initialOfferType = OfferConstants.TYPE_NEGO
+                                    showOfferSheet = true
+                                },
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.5.dp, ClassicBlue500),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                            ) {
+                                Text("Tawar Harga", color = ClassicBlue500, fontWeight = FontWeight.Bold)
+                            }
+                            Button(
+                                onClick = {
+                                    initialOfferType = OfferConstants.TYPE_DIRECT_BUY
+                                    showOfferSheet = true
+                                },
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = ClassicBlue500,
+                                    contentColor = Color.White
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                            ) {
+                                Text("Beli Langsung", fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }

@@ -19,6 +19,7 @@ data class OfferUiState(
     val searchQuery: String = "",
     val selectedStatus: String? = null,
     val offers: List<TransactionOffer> = emptyList(),
+    val pendingOutgoingItemIds: Set<Int> = emptySet(),
     val isLoading: Boolean = false,
     val isSubmitting: Boolean = false,
     val errorMessage: String? = null,
@@ -74,6 +75,17 @@ class OfferViewModel(
         loadOffers()
     }
 
+    fun loadPendingOutgoingItemIds() {
+        viewModelScope.launch {
+            repository.getOffers(
+                type = OfferConstants.TAB_OUTGOING,
+                status = OfferConstants.STATUS_PENDING
+            ).onSuccess { list ->
+                _uiState.update { it.copy(pendingOutgoingItemIds = list.map { o -> o.itemId }.toSet()) }
+            }
+        }
+    }
+
     fun submitOffer(
         itemId: Int,
         offerType: String,
@@ -88,7 +100,13 @@ class OfferViewModel(
                 offeredPrice = offeredPrice
             )
                 .onSuccess { msg ->
-                    _uiState.update { it.copy(isSubmitting = false, successMessage = msg) }
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            successMessage = msg,
+                            pendingOutgoingItemIds = it.pendingOutgoingItemIds + itemId
+                        )
+                    }
                     loadOffers()
                     onSuccess(msg)
                 }
@@ -127,6 +145,7 @@ class OfferViewModel(
                 .onSuccess { msg ->
                     _uiState.update { it.copy(isSubmitting = false, successMessage = msg) }
                     loadOffers()
+                    loadPendingOutgoingItemIds()
                     onSuccess()
                 }
                 .onFailure { err ->
