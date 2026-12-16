@@ -28,9 +28,10 @@ Riwayat revisi dokumen **System Requirement Specification (SRS)** proyek SoundVa
 
 ## Progress Mingguan (Weekly Progress)
 
-### Minggu 14 (15 Desember 2026)
+### Minggu 14 (15–16 Desember 2026)
 - **Penyimpanan Lokal Kwitansi PDF (`ReceiptFileManager`)** ( `8bd7216` ): Menambahkan `ReceiptFileManager` untuk mengekspor detail transaksi ke berkas PDF lokal (`PdfDocument`), membaca daftar berkas tersimpan, merender pratinjau halaman (`PdfRenderer`), dan menghapus berkas.
 - **Antarmuka Riwayat Kwitansi & Integrasi Ekspor** ( `6b6f888` ): Menambahkan `ReceiptHistoryScreen` (daftar, pratinjau PDF, hapus berkas), menghubungkan tombol Cetak Kwitansi PDF di `MyOffersScreen` dengan pembaruan status `COMPLETED` (`completeOffer`), serta menambahkan pintasan di `ProfileScreen` dan rute `ReceiptHistory` di `NavGraph`.
+- **Guard Tawaran `PENDING` & Verifikasi QA** ( `9220400` ): Menonaktifkan tombol `Tawar Harga` dan `Beli Langsung` pada `ItemDetailScreen` saat pembeli sudah memiliki tawaran `PENDING` pada produk tersebut (`REQ-24`), serta verifikasi E2E endpoint backend (19/19 lolos) dan perakitan APK `assembleDebug`.
 
 ### Minggu 13 (8 Desember 2026)
 - **Lapisan Data & ViewModel Modul Wishlist** ( `63f4a2d` ): Menambahkan model `WishlistItem` beserta DTO, 4 endpoint `/api/wishlists` di `ApiService`, `WishlistRepository`, dan `WishlistViewModel` (daftar, pencarian debounce 300 ms, toggle simpan/hapus, dan ubah catatan).
