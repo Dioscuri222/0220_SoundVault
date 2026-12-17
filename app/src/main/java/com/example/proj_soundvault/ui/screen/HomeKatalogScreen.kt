@@ -574,15 +574,21 @@ private fun ListingGridCard(
                     )
                 }
 
-                Icon(
-                    imageVector = if (isWishlisted) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                    contentDescription = if (isWishlisted) "Hapus dari Wishlist" else "Simpan Wishlist",
-                    tint = if (isWishlisted) Color(0xFFDC2626) else SlateText,
+                Box(
                     modifier = Modifier
-                        .size(18.dp)
+                        .size(36.dp)
                         .align(Alignment.TopEnd)
-                        .clickable(onClick = onWishlistClick)
-                )
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(onClick = onWishlistClick),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (isWishlisted) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                        contentDescription = if (isWishlisted) "Hapus dari Wishlist" else "Simpan Wishlist",
+                        tint = if (isWishlisted) Color(0xFFDC2626) else SlateText,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
 
                 Icon(
                     imageVector = categoryIcon(item.category),

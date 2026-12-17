@@ -614,7 +614,7 @@ private fun OfferItemCardV2(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Cetak Kwitansi (Week 14)", fontWeight = FontWeight.Bold)
+                            Text("Cetak Struk Transaksi", fontWeight = FontWeight.Bold)
                         }
                     }
                 }
