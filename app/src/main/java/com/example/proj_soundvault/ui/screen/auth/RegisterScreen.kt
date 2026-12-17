@@ -33,6 +33,9 @@ import com.example.proj_soundvault.ui.theme.CardBorder
 import com.example.proj_soundvault.ui.theme.ClassicBlue200
 import com.example.proj_soundvault.ui.theme.ClassicBlue500
 import com.example.proj_soundvault.ui.theme.IceBackground
+import com.example.proj_soundvault.ui.theme.InkDark
+import com.example.proj_soundvault.ui.theme.MutedText
+import com.example.proj_soundvault.ui.theme.OutlineMedium
 import com.example.proj_soundvault.ui.theme.SurfaceWhite
 import com.example.proj_soundvault.ui.viewmodel.AuthViewModel
 
@@ -111,6 +114,16 @@ fun RegisterScreen(
                         .padding(horizontal = 20.dp, vertical = 22.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    val authFieldColors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = InkDark,
+                        unfocusedTextColor = InkDark,
+                        focusedBorderColor = ClassicBlue500,
+                        unfocusedBorderColor = OutlineMedium,
+                        focusedLabelColor = ClassicBlue500,
+                        unfocusedLabelColor = MutedText,
+                        cursorColor = ClassicBlue500
+                    )
+
                     OutlinedTextField(
                         value = namaLengkap,
                         onValueChange = { namaLengkap = it },
@@ -119,6 +132,7 @@ fun RegisterScreen(
                             Icon(Icons.Rounded.Person, contentDescription = null, tint = ClassicBlue500)
                         },
                         singleLine = true,
+                        colors = authFieldColors,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -132,6 +146,7 @@ fun RegisterScreen(
                         },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        colors = authFieldColors,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -145,6 +160,7 @@ fun RegisterScreen(
                         },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        colors = authFieldColors,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -160,13 +176,15 @@ fun RegisterScreen(
                             IconButton(onClick = { passwordVisible = !passwordVisible }) {
                                 Icon(
                                     imageVector = if (passwordVisible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                                    contentDescription = if (passwordVisible) "Sembunyikan" else "Tampilkan"
+                                    contentDescription = if (passwordVisible) "Sembunyikan" else "Tampilkan",
+                                    tint = MutedText
                                 )
                             }
                         },
                         singleLine = true,
                         visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        colors = authFieldColors,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     )

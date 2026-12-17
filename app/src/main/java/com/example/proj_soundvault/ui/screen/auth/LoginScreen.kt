@@ -40,6 +40,7 @@ import com.example.proj_soundvault.ui.theme.IceBackground
 import com.example.proj_soundvault.ui.theme.InkDark
 import com.example.proj_soundvault.ui.theme.MutedText
 import com.example.proj_soundvault.ui.theme.NavOrbBright
+import com.example.proj_soundvault.ui.theme.OutlineMedium
 import com.example.proj_soundvault.ui.theme.SurfaceWhite
 import com.example.proj_soundvault.ui.viewmodel.AuthViewModel
 
@@ -157,6 +158,16 @@ fun LoginScreen(
 
                     Spacer(modifier = Modifier.height(4.dp))
 
+                    val authFieldColors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = InkDark,
+                        unfocusedTextColor = InkDark,
+                        focusedBorderColor = ClassicBlue500,
+                        unfocusedBorderColor = OutlineMedium,
+                        focusedLabelColor = ClassicBlue500,
+                        unfocusedLabelColor = MutedText,
+                        cursorColor = ClassicBlue500
+                    )
+
                     OutlinedTextField(
                         value = email,
                         onValueChange = { email = it },
@@ -166,6 +177,7 @@ fun LoginScreen(
                         },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        colors = authFieldColors,
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -181,13 +193,15 @@ fun LoginScreen(
                             IconButton(onClick = { passwordVisible = !passwordVisible }) {
                                 Icon(
                                     imageVector = if (passwordVisible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                                    contentDescription = if (passwordVisible) "Sembunyikan" else "Tampilkan"
+                                    contentDescription = if (passwordVisible) "Sembunyikan" else "Tampilkan",
+                                    tint = MutedText
                                 )
                             }
                         },
                         singleLine = true,
                         visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        colors = authFieldColors,
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     )

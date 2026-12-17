@@ -238,7 +238,10 @@ fun ReceiptHistoryScreen(
             confirmButton = {
                 Button(
                     onClick = { previewTarget = null },
-                    colors = ButtonDefaults.buttonColors(containerColor = ClassicBlue500),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = ClassicBlue500,
+                        contentColor = Color.White
+                    ),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Text("Tutup", fontWeight = FontWeight.Bold)

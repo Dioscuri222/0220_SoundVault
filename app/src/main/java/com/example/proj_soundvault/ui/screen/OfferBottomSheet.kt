@@ -4,8 +4,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -15,6 +17,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.proj_soundvault.data.model.ListingItem
@@ -26,6 +30,8 @@ import com.example.proj_soundvault.ui.theme.ClassicBlue100
 import com.example.proj_soundvault.ui.theme.ClassicBlue50
 import com.example.proj_soundvault.ui.theme.ClassicBlue500
 import com.example.proj_soundvault.ui.theme.InkDark
+import com.example.proj_soundvault.ui.theme.MutedText
+import com.example.proj_soundvault.ui.theme.OutlineMedium
 import com.example.proj_soundvault.ui.theme.OutlineSoft
 import com.example.proj_soundvault.ui.theme.SlateText
 import com.example.proj_soundvault.ui.theme.SurfaceWhite
@@ -53,6 +59,8 @@ fun OfferBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .imePadding()
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -165,6 +173,24 @@ fun OfferBottomSheet(
                 }
             }
 
+            val offerFieldColors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = InkDark,
+                unfocusedTextColor = InkDark,
+                disabledTextColor = ClassicBlue500,
+                focusedBorderColor = ClassicBlue500,
+                unfocusedBorderColor = OutlineMedium,
+                disabledBorderColor = OutlineSoft,
+                focusedLabelColor = ClassicBlue500,
+                unfocusedLabelColor = MutedText,
+                disabledLabelColor = MutedText,
+                focusedPlaceholderColor = MutedText,
+                unfocusedPlaceholderColor = MutedText,
+                focusedSupportingTextColor = MutedText,
+                unfocusedSupportingTextColor = MutedText,
+                disabledSupportingTextColor = MutedText,
+                cursorColor = ClassicBlue500
+            )
+
             if (selectedType == OfferConstants.TYPE_NEGO) {
                 val rupiahVisualTransformation = remember { RupiahThousandVisualTransformation() }
                 OutlinedTextField(
@@ -200,6 +226,7 @@ fun OfferBottomSheet(
                             Text("Masukkan nominal tawaran lebih dari Rp 0.")
                         }
                     },
+                    colors = offerFieldColors,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp)
                 )
@@ -209,9 +236,10 @@ fun OfferBottomSheet(
                     onValueChange = {},
                     label = { Text("NOMINAL BELI LANGSUNG (TERKUNCI)") },
                     textStyle = TextStyle(
-                        fontSize = 18.sp,
+                        fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
-                        color = ClassicBlue500
+                        color = ClassicBlue500,
+                        textAlign = TextAlign.Center
                     ),
                     readOnly = true,
                     enabled = false,
@@ -219,6 +247,7 @@ fun OfferBottomSheet(
                     supportingText = {
                         Text("Nominal otomatis dikunci sesuai harga listing penjual.")
                     },
+                    colors = offerFieldColors,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp)
                 )
@@ -260,9 +289,10 @@ fun OfferBottomSheet(
                         containerColor = ClassicBlue500,
                         contentColor = Color.White
                     ),
+                    contentPadding = PaddingValues(horizontal = 12.dp),
                     modifier = Modifier
                         .weight(1.5f)
-                        .height(50.dp)
+                        .heightIn(min = 50.dp)
                 ) {
                     if (isSubmitting) {
                         CircularProgressIndicator(
@@ -277,7 +307,10 @@ fun OfferBottomSheet(
                             } else {
                                 "Kirim Penawaran Sekarang"
                             },
-                            fontWeight = FontWeight.Bold
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }

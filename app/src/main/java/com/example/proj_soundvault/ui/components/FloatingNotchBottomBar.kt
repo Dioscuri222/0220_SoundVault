@@ -101,7 +101,6 @@ fun FloatingNotchBottomBar(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
             .padding(horizontal = 16.dp, vertical = 10.dp)
             .height(totalHeight)
     ) {
