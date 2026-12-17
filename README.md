@@ -28,10 +28,12 @@ Riwayat revisi dokumen **System Requirement Specification (SRS)** proyek SoundVa
 
 ## Progress Mingguan (Weekly Progress)
 
-### Minggu 14 (15–16 Desember 2026)
+### Minggu 14 (15–17 Desember 2026)
 - **Penyimpanan Lokal Kwitansi PDF (`ReceiptFileManager`)** ( `8bd7216` ): Menambahkan `ReceiptFileManager` untuk mengekspor detail transaksi ke berkas PDF lokal (`PdfDocument`), membaca daftar berkas tersimpan, merender pratinjau halaman (`PdfRenderer`), dan menghapus berkas.
 - **Antarmuka Riwayat Kwitansi & Integrasi Ekspor** ( `6b6f888` ): Menambahkan `ReceiptHistoryScreen` (daftar, pratinjau PDF, hapus berkas), menghubungkan tombol Cetak Kwitansi PDF di `MyOffersScreen` dengan pembaruan status `COMPLETED` (`completeOffer`), serta menambahkan pintasan di `ProfileScreen` dan rute `ReceiptHistory` di `NavGraph`.
 - **Guard Tawaran `PENDING` & Verifikasi QA** ( `9220400` ): Menonaktifkan tombol `Tawar Harga` dan `Beli Langsung` pada `ItemDetailScreen` saat pembeli sudah memiliki tawaran `PENDING` pada produk tersebut (`REQ-24`), serta verifikasi E2E endpoint backend (19/19 lolos) dan perakitan APK `assembleDebug`.
+- **Penyempurnaan Label & Area Sentuh Wishlist** ( `ac9b48a` ): Mengganti label tombol menjadi **Cetak Struk Transaksi** di `MyOffersScreen` serta memperbesar area sentuh ikon wishlist (`36.dp`) pada `HomeKatalogScreen`.
+- **Perbaikan UI QA Perangkat Fisik & Tema Gelap** ( `f135c03` ): Menetapkan warna eksplisit `OutlinedTextField` di `LoginScreen`, `RegisterScreen`, dan `OfferBottomSheet`; menghapus `.navigationBarsPadding()` ganda di `FloatingNotchBottomBar`; menambahkan scroll + penyesuaian tombol `"Kirim Penawaran Sekarang"`, meratakan tengah dan memperbesar nominal `Beli Langsung` di `OfferBottomSheet`; serta memperbaiki warna teks tombol `"Tutup"` pada pratinjau kwitansi di `ReceiptHistoryScreen`.
 
 ### Minggu 13 (8 Desember 2026)
 - **Lapisan Data & ViewModel Modul Wishlist** ( `63f4a2d` ): Menambahkan model `WishlistItem` beserta DTO, 4 endpoint `/api/wishlists` di `ApiService`, `WishlistRepository`, dan `WishlistViewModel` (daftar, pencarian debounce 300 ms, toggle simpan/hapus, dan ubah catatan).
